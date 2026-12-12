@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Wall Duel: F1 2026</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pit Wall Duel">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="A two-device Formula 1 2026 head-to-head game: each player opens the page on their own screen. Play a Trivia Duel with steals, a Lights Out reaction battle, and a Pit Wall strategy gamble, or a three-session Grand Prix weekend. Keeps running season standings between the two players. Dark racing look with team colours. Also called an F1 quiz or couples racing game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0e;--panel:#14141b;--panel2:#1c1c27;--line:#2c2c3a;--tx:#f4f4f7;--mu:#9b9bb0;--red:#e10600;--p0:#E8002D;--p1:#27F4D2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Titillium Web',system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(900px 420px at 50% -160px,#3a0b10 0,transparent 65%),var(--bg)}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 14px;border-bottom:2px solid var(--red);margin-bottom:18px}
+.logo{font-weight:900;font-style:italic;font-size:22px;letter-spacing:.01em}
+.logo b{color:var(--red)}
+.logo small{display:block;font-style:normal;font-weight:600;font-size:11px;letter-spacing:.22em;color:var(--mu);text-transform:uppercase}
+.tr{display:flex;align-items:center;gap:8px}
+.chipst{font-size:12px;color:var(--mu);border:1px solid var(--line);border-radius:20px;padding:4px 10px;white-space:nowrap}
+.ghost{background:none;border:1px solid var(--line);color:var(--mu);padding:7px 12px;border-radius:8px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.ghost:hover{color:var(--tx);border-color:var(--mu)}
+h1,h2,h3{margin:0}
+.hero h1{font-weight:900;font-style:italic;font-size:clamp(28px,7vw,44px);line-height:1.04}
+.hero p{color:var(--mu);margin:8px 0 18px;font-size:17px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.label{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mu);font-weight:700;margin-bottom:8px}
+input.nm{width:100%;background:var(--panel2);border:1px solid var(--line);border-left:6px solid var(--c);color:var(--tx);padding:12px;border-radius:10px;font:700 18px inherit;font-family:inherit;outline:none}
+input.nm:focus{border-color:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-left:5px solid var(--c);color:var(--mu);padding:5px 9px;border-radius:7px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.chip.sel{color:var(--tx);border-color:var(--c);background:#23232f}
+.partner{margin-top:12px;font-size:16px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#555;margin-right:8px}
+.dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;color:var(--tx);cursor:pointer;font-family:inherit;transition:.15s transform,.15s border-color}
+.mode:hover:not(:disabled){transform:translateY(-2px);border-color:var(--red)}
+.mode:disabled{opacity:.45;cursor:not-allowed}
+.mode.big{grid-column:1/-1;background:linear-gradient(120deg,#2b0a0e,#14141b 70%);border-color:#5c1218}
+.mode h3{font-weight:900;font-style:italic;font-size:21px}
+.mode p{margin:6px 0 0;color:var(--mu);font-size:15px;line-height:1.35}
+.mode .ic{font-size:26px;display:block;margin-bottom:4px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pcard{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;opacity:.72;transition:.2s}
+.pcard.on{opacity:1;box-shadow:0 0 0 2px var(--c),0 0 24px -6px var(--c);transform:translateY(-2px)}
+.pn{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.you{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:middle}
+.pt{font-size:11px;color:var(--mu);letter-spacing:.1em;text-transform:uppercase}
+.ps{font-weight:900;font-style:italic;font-size:34px;line-height:1;color:var(--c)}
+.qmeta{color:var(--mu);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.turn{font-size:18px;margin:6px 0 10px}
+.q{font-size:clamp(22px,4.6vw,30px);line-height:1.2;font-weight:700;margin:8px 0 16px}
+.timer{height:8px;background:var(--panel2);border-radius:5px;overflow:hidden;margin:4px 0 6px}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--red),#ffb000 60%,#22c55e)}
+.opts{display:grid;gap:10px}
+.opt,.btn{font-family:inherit;cursor:pointer;border-radius:12px}
+.opt{background:var(--panel);border:1px solid var(--line);color:var(--tx);padding:15px 16px;text-align:left;font-size:18px;font-weight:600;transition:.12s}
+.opt:hover:not(:disabled){border-color:var(--tx);background:var(--panel2)}
+.opt:disabled{cursor:default;color:#c9c9d6}
+.opt.sel{border-color:var(--tx);background:#262634}
+.opt.ok{background:#0f3a22;border-color:#22c55e;color:var(--tx)}
+.opt.bad{background:#3d1114;border-color:#ef4444;color:#d9a0a3}
+.msg{margin:14px 0 4px;font-size:18px;font-weight:600}
+.fact{color:var(--mu);font-size:15px;margin:8px 0 14px;line-height:1.4}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--tx);padding:13px 20px;font-size:17px;font-weight:700}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:900;font-style:italic;letter-spacing:.03em}
+.btn.go:hover{filter:brightness(1.12)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:center;align-items:center}
+.lights{display:flex;gap:clamp(8px,3vw,20px);justify-content:center;background:#050507;border:1px solid var(--line);border-radius:16px;padding:20px 12px;margin:14px 0}
+.lt{width:clamp(38px,12vw,70px);aspect-ratio:1;border-radius:50%;background:#2a0b0d;border:3px solid #1a0507;transition:.06s}
+.lt.on{background:#ff1a0d;box-shadow:0 0 28px 6px rgba(255,26,13,.7);border-color:#ff6a60}
+.hint{color:var(--mu);text-align:center;margin:6px 0 14px;line-height:1.5}
+.pad{width:100%;height:clamp(170px,32vh,260px);background:var(--panel);border:4px solid var(--c);border-radius:18px;color:var(--c);font:900 italic clamp(24px,6vw,36px) 'Titillium Web',sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px}
+.pad small{font-style:normal;font-weight:600;font-size:13px;color:var(--mu);letter-spacing:.12em}
+.pad:active{background:var(--panel2)}
+.pad:disabled{opacity:.5;cursor:default}
+.big{font-weight:900;font-style:italic;font-size:clamp(28px,6.5vw,44px);line-height:1.05}
+.res{text-align:center;padding:14px 0}
+.res p{margin:8px 0}
+.mu{color:var(--mu)}
+.scn{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:12px;padding:14px 16px;margin:10px 0 14px}
+.scn h2{font-weight:900;font-style:italic;font-size:24px}
+.scn p{margin:6px 0 0;color:#d6d6e2;font-size:17px;line-height:1.4}
+.risk{display:block;font-size:13px;color:var(--mu);font-weight:600;margin-top:3px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.col{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:12px;text-align:center}
+.col .pts{font-weight:900;font-style:italic;font-size:34px}
+.col .pos{color:#22c55e}.col .neg{color:#ef4444}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
+th{color:var(--mu);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+td.r,th.r{text-align:right}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.confetti span{position:absolute;top:-40px;font-size:26px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.wk{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
+.wk i{width:34px;height:6px;border-radius:3px;background:var(--line)}
+.wk i.d{background:var(--red)}
+.stand{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.stand .s{background:var(--panel2);border-top:4px solid var(--c);border-radius:10px;padding:10px}
+.stand .n{font-weight:700}.stand .v{font-weight:900;font-style:italic;font-size:30px;color:var(--c)}
+.small{font-size:13px;color:var(--mu)}
+.warn{background:#2b1a0a;border:1px solid #6b4a1a;color:#f3d9a8;border-radius:12px;padding:12px 14px;margin:12px 0;line-height:1.45}
+.rolebtn{display:block;width:100%;margin:10px 0;text-align:left}
+.code{font-weight:900;font-style:italic;font-size:48px;letter-spacing:.25em;color:var(--tx);margin:6px 0 2px}
+html{-webkit-text-size-adjust:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">PIT WALL <b>DUEL</b><small>F1 2026 · Live on two screens</small></div>
+    <div class="tr"><span class="chipst" id="status" style="display:none"></span><button class="ghost" id="homeBtn" style="display:none">⌂ Menu</button></div>
+  </div>
+  <div id="app"></div>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+/* ---------- data ---------- */
+const TEAMS=[
+ {name:"Ferrari",c:"#E8002D"},{name:"Mercedes",c:"#27F4D2"},{name:"McLaren",c:"#FF8000"},
+ {name:"Red Bull",c:"#3671C6"},{name:"Aston Martin",c:"#229971"},{name:"Alpine",c:"#FF87BC"},
+ {name:"Williams",c:"#64C4FF"},{name:"Racing Bulls",c:"#8FA8FF"},{name:"Haas",c:"#B6BABD"},
+ {name:"Audi",c:"#FF5A5F"},{name:"Cadillac",c:"#F5F5F5"}
+];
+/* [category, question, CORRECT, wrong, wrong, wrong, fun fact] */
+const Q=[
+["2026 Rules","Which power-unit component was dropped for 2026?","The MGU-H","The MGU-K","The turbocharger","The battery","The electric side now leans on a much stronger MGU-K."],
+["2026 Rules","What replaces DRS in 2026?","Active aero plus an Overtake Mode boost","A push-to-pass fuel button","A movable front wing only","Nothing, overtaking is left to skill","Wings now move on straights, and a chasing car gets extra electric power."],
+["2026 Rules","Roughly how is 2026 power split between engine and electric?","About 50 / 50","About 80 / 20","About 70 / 30","About 100 / 0","Previously the electric share was far smaller."],
+["2026 Rules","What must 2026 F1 fuel be?","Fully sustainable","Hydrogen","Standard pump petrol","Pure ethanol","No fossil carbon allowed."],
+["2026 Rules","The 2026 cars are...","Smaller and lighter than before","Bigger and heavier","The same size","Open-wheel with enclosed wheels","Narrower and shorter in the wheelbase."],
+["2026 Grid","Which team joined as the 11th team in 2026?","Cadillac","Toyota","Porsche","Hyundai","Backed by General Motors, the first new team since Haas in 2016."],
+["2026 Grid","Which carmaker took over the Sauber team for 2026?","Audi","BMW","Porsche","Volkswagen","The team is based in Hinwil, Switzerland."],
+["2026 Grid","Who drives for Cadillac in 2026?","Sergio Pérez and Valtteri Bottas","Mick Schumacher and Pérez","Bottas and Guanyu Zhou","Kevin Magnussen and Bottas","Both returned to the grid after a year out."],
+["2026 Grid","Which team does Lewis Hamilton drive for in 2026?","Ferrari","Mercedes","McLaren","Aston Martin","His second season in red after leaving Mercedes."],
+["2026 Grid","Who is Max Verstappen's 2026 teammate at Red Bull?","Isack Hadjar","Yuki Tsunoda","Liam Lawson","Arvid Lindblad","Hadjar stepped up from Racing Bulls."],
+["2026 Grid","Which engine maker partners with Aston Martin in 2026?","Honda","Mercedes","Ford","Renault","Honda returns as a works partner."],
+["2026 Grid","Red Bull builds its own power units in 2026 with which partner?","Ford","Toyota","Honda","Audi","The project is called Red Bull Ford Powertrains."],
+["2026 Grid","Who drives for Mercedes in 2026?","George Russell and Kimi Antonelli","Russell and Verstappen","Antonelli and Hamilton","Russell and Albon","Antonelli is Italian and only in his second F1 season."],
+["2026 Grid","Which team does Carlos Sainz drive for in 2026?","Williams","Ferrari","Audi","Haas","He moved from Ferrari to Williams for 2025."],
+["2026 Grid","Who makes up the Audi line-up?","Nico Hülkenberg and Gabriel Bortoleto","Hülkenberg and Zhou","Bortoleto and Oliver Bearman","Magnussen and Hülkenberg","Bortoleto is from Brazil and won the 2024 F2 title."],
+["2026 Grid","Who won the 2025 drivers' championship?","Lando Norris","Oscar Piastri","Max Verstappen","Charles Leclerc","Norris won it narrowly in the Abu Dhabi finale."],
+["2026 Grid","Which of these is NOT a team on the 2026 grid?","Lotus","Cadillac","Audi","Racing Bulls","Lotus last raced in F1 in 2015."],
+["2026 Grid","Who is Pierre Gasly's Alpine teammate in 2026?","Franco Colapinto","Jack Doohan","Liam Lawson","Paul Aron","Colapinto is from Argentina."],
+["2026 Calendar","Which city debuts on the F1 calendar in 2026 with a new circuit?","Madrid","Valencia","Seville","Lisbon","The Madrid track includes a banked corner."],
+["2026 Calendar","How many Grands Prix are on the 2026 calendar?","24","22","23","26","The same record length as 2024 and 2025."],
+["2026 Calendar","Where does the 2026 season open?","Melbourne, Australia","Sakhir, Bahrain","Jeddah, Saudi Arabia","Shanghai, China","Albert Park hosts the curtain-raiser."],
+["2026 Calendar","Which Dutch circuit hosts its final Grand Prix in 2026?","Zandvoort","Assen","Spa","Zolder","Verstappen's home crowd turns the dunes orange."],
+["2026 Calendar","Which circuit closes the 2026 season?","Yas Marina, Abu Dhabi","Interlagos","Las Vegas","Lusail","The finale is held at dusk under the lights."],
+["Legends","Who has the most F1 race wins ever?","Lewis Hamilton","Michael Schumacher","Max Verstappen","Sebastian Vettel","Hamilton passed Schumacher's 91 wins in 2020."],
+["Legends","Which two drivers share the record of seven world titles?","Hamilton and Schumacher","Senna and Prost","Verstappen and Vettel","Fangio and Clark","Fangio won five."],
+["Legends","Who was the first Formula 1 world champion (1950)?","Giuseppe Farina","Juan Manuel Fangio","Alberto Ascari","Stirling Moss","He drove an Alfa Romeo."],
+["Legends","Which team has the most constructors' titles?","Ferrari","McLaren","Williams","Mercedes","Sixteen and counting."],
+["Legends","Which team has raced in every F1 season since 1950?","Ferrari","McLaren","Williams","Lotus","It is the sport's oldest and most famous team."],
+["Legends","How many world titles did Fernando Alonso win?","2","1","3","4","2005 and 2006 with Renault."],
+["Legends","Who won four straight titles from 2021 to 2024?","Max Verstappen","Sebastian Vettel","Lewis Hamilton","Lando Norris","Vettel's streak was 2010 to 2013."],
+["Tracks","Which circuit is home to Eau Rouge and Raidillon?","Spa-Francorchamps","Suzuka","Silverstone","Monza","It is also the longest track on the calendar."],
+["Tracks","Which circuit has a figure-eight layout?","Suzuka","Interlagos","Baku","Zandvoort","The track crosses over itself."],
+["Tracks","Which Grand Prix is run through the streets of a principality?","Monaco","Singapore","Hungary","Austria","Qualifying is basically the race there."],
+["Tracks","Which race is nicknamed the Temple of Speed?","The Italian GP at Monza","The British GP","The Belgian GP","The Austrian GP","Home of the passionate tifosi."],
+["Tracks","What was special about the first Singapore GP in 2008?","It was F1's first night race","It was held in the rain","It had no pit lane","It was held indoors","It was run under floodlights at Marina Bay."],
+["Tracks","Which Grand Prix has the famous Fairmont Hairpin?","Monaco","Canada","Singapore","Azerbaijan","It is the slowest corner on the calendar."],
+["Rules","What does a red flag mean?","The session is stopped","Danger ahead, no overtaking","Let a faster car pass","Return to the pits and retire","Cars return to the pit lane and wait."],
+["Rules","What does a blue flag tell a driver?","Let a faster car through","Pit immediately","Slow down for danger","You are disqualified","Shown to lapped cars."],
+["Rules","How many points does a race win earn?","25","20","15","30","The full scale is 25-18-15-12-10-8-6-4-2-1."],
+["Rules","Which tyre compound has a red sidewall marking?","Soft","Medium","Hard","Intermediate","Medium is yellow, hard is white."],
+["Rules","Which safety device above the cockpit arrived in 2018?","The Halo","The airbag","The roll hoop","A windscreen","It has saved several drivers."],
+["Rules","Roughly how long does a good F1 pit stop take?","About 2 to 3 seconds","About 10 seconds","About 6 seconds","Under 1 second","Around twenty people work on each car."],
+["Rules","With 22 cars, how many are knocked out in Q1?","6","5","4","10","Six out in Q1, six more in Q2, ten fight in Q3."],
+["Pop Culture","Which actor stars in the 2025 film F1?","Brad Pitt","Tom Cruise","Matt Damon","Ryan Gosling","He plays veteran driver Sonny Hayes."],
+["Pop Culture","Which Netflix series pulled in a wave of new F1 fans?","Drive to Survive","Race to the Top","Full Throttle","Pit Stop","It launched in 2019."],
+["Pop Culture","Which service holds US broadcast rights from 2026?","Apple TV","ESPN","Netflix","Peacock","Apple took over from ESPN."],
+["Teams","Which team is based in Woking and races in papaya?","McLaren","Williams","Aston Martin","Alpine","Founded by New Zealander Bruce McLaren."],
+["Teams","Which design legend joined Aston Martin as managing technical partner?","Adrian Newey","Ross Brawn","James Allison","Rory Byrne","He spent years at Red Bull before that."],
+["Teams","Who is Ferrari's team principal?","Frédéric Vasseur","Toto Wolff","Christian Horner","Andrea Stella","Wolff runs Mercedes, Stella runs McLaren."],
+["Drivers","Which driver races with number 44?","Lewis Hamilton","Charles Leclerc","Carlos Sainz","Fernando Alonso","He has used it since 2014."],
+["Drivers","Which driver is from Monaco?","Charles Leclerc","Lando Norris","Esteban Ocon","Pierre Gasly","Monaco is his home Grand Prix."],
+["Drivers","Which 2026 driver is from Finland?","Valtteri Bottas","Kimi Antonelli","Nico Hülkenberg","Alex Albon","Finland has produced three world champions."],
+["Drivers","Which 2026 driver is from New Zealand?","Liam Lawson","Oscar Piastri","Arvid Lindblad","Franco Colapinto","He races for Racing Bulls."],
+["Drivers","Where is Oscar Piastri from?","Australia","New Zealand","Britain","Brazil","He grew up in Melbourne."]
+];
+/* [title, setup, [safe, balanced, gamble]] */
+const SCEN=[
+["Safety Car!","Lap 32 of 57. A Safety Car bunches the field and you are P4 on tired tyres.",["Stay out and keep track position","Pit for fresh hards","Pit for softs and hunt the podium"]],
+["Rain at Spa","Dark clouds over the Ardennes. Spots of rain and the radar cannot make up its mind.",["Pit when the rest of the pack does","Pit for intermediates a lap early","Gamble on full wets before anyone else"]],
+["Lights Out","You are P5 on the grid and Turn 1 is a lottery.",["Hold your line and survive lap one","Cover the inside, pick off a place","Dive up the inside at Turn 1"]],
+["Monaco Qualifying","Final run in Q3. The barriers are inches away.",["Bank a clean lap","Push to 98 percent","Send it, no lifting"]],
+["Team Orders","Your teammate is slower but ahead, and the pit wall is on the radio.",["Hold station and take the points","Ask politely for a swap","Ignore the call and make the move"]],
+["Battery Management","2026 special: Overtake Mode is available but the battery is half empty.",["Harvest and save energy","Deploy on the main straight only","Spend it all into Turn 1"]],
+["Red Flag","The race is stopped. Free tyre change, but the restart will be chaos.",["Mediums for a steady restart","Hards and defend","Softs and go all out on the restart"]],
+["Final Lap","A rival is 0.4 seconds ahead for the last podium spot.",["Settle for what you have","Close in and wait for a mistake","Lunge at the last chicane"]],
+["Undercut Window","A rival pits first and their out-lap will be quick.",["Cover them next lap","Extend your stint a few laps","Stay out 10 more laps for a one-stopper"]]
+];
+const RISK=[
+ {k:"Safe",tag:"🟢 Safe: +3 guaranteed",ok:1,win:3,lose:3},
+ {k:"Balanced",tag:"🟡 Balanced: 65% for +6, otherwise 0",ok:.65,win:6,lose:0},
+ {k:"Gamble",tag:"🔴 Gamble: 45% for +11, otherwise −2",ok:.45,win:11,lose:-2}
+];
+const INFO={
+ lights:{ic:"🚦",t:"Lights Out",d:"Five lights, then darkness. Each of you hits your own screen when they go out. Fastest reaction wins; jump it and you lose the round."},
+ pit:{ic:"🧠",t:"Pit Wall",d:"Secret strategy calls on your own screens: safe, balanced or a gamble. Pick the same as your rival and you both sit in dirty air (−1)."},
+ quiz:{ic:"🏁",t:"Trivia Duel",d:"F1 2026 questions, alternating turns. Faster answers score more, and a miss lets your rival steal."}
+};
+const ORDER=["lights","pit","quiz"];
+const SESSION={lights:"Practice",pit:"Qualifying",quiz:"The Race"};
+const NCOUNT={lights:[5,3],pit:[8,5],quiz:[10,8]};
+const HOSTONLY=new Set(["begin","go","lstart","lnext","qnext","pnext","next","again","menu","resetseries"]);
+
+/* ---------- helpers ---------- */
+const $app=document.getElementById("app"),$home=document.getElementById("homeBtn"),$status=document.getElementById("status");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,+x||0));
+const lget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+/* ---------- state ---------- */
+let peer=null,conn=null,roomCode=lget("pwd3_code")||"",partnerProf=null,netState="idle",netMsg="";
+let me=lget("pwd2_role")===null?null:+lget("pwd2_role");
+if(me!==0&&me!==1)me=null;
+let prof={name:"",team:me===1?1:0};
+try{const p=JSON.parse(lget("pwd2_prof"));if(p&&typeof p==="object")prof={name:String(p.name||"").slice(0,16),team:clamp(p.team,0,TEAMS.length-1)}}catch(e){}
+let G=null,SERIES=null;
+try{SERIES=JSON.parse(lget("pwd3_S"))}catch(e){}
+let tickId=null,lastConf=-1,resetAsk=false;
+let T={qid:-1,t0:0,missed:-1},PK={i:-1,k:-1},L={rid:-1,st:"idle",on:0,t0:0,rep:false},LT=[],picks=[null,null],hostTimer=null;
+const nm=i=>esc((G&&G.names&&G.names[i])||("Player "+(i+1)));
+
+/* ---------- roster (from live presence) ---------- */
+function partner(){return partnerProf}
+function pushPresence(){sendHello()}
+function saveProf(){lset("pwd2_prof",JSON.stringify(prof))}
+
+/* ---------- writes ---------- */
+function commit(){
+  G.v=(G.v||0)+1;
+  lset("pwd3_G",JSON.stringify(G));
+  paint();broadcast();
+}
+function bumpSeries(fn){
+  const s=SERIES?clone(SERIES):{pts:[0,0],wins:[0,0],titles:[0,0],names:["",""]};
+  fn(s);if(G&&G.names)s.names=G.names;
+  SERIES=s;lset("pwd3_S",JSON.stringify(s));updSeries();broadcast();
+}
+function send(a){if(conn&&conn.open)conn.send({t:"act",a})}
+
+/* ---------- networking: PeerJS, direct device to device, no accounts ---------- */
+const PFX="pwd-f1-26-",CODE_CHARS="ABCDEFGHJKLMNPQRSTUVWXYZ";
+const newCode=()=>Array.from({length:5},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join("");
+let rejoinT=null;
+function netClose(){
+  clearTimeout(rejoinT);
+  try{conn&&conn.close()}catch(e){}
+  try{peer&&peer.destroy()}catch(e){}
+  conn=null;peer=null;partnerProf=null;netState="idle";netMsg="";
+}
+function sendHello(){if(conn&&conn.open)conn.send({t:"hello",prof:{name:prof.name,team:prof.team}})}
+function broadcast(){if(me===0&&conn&&conn.open)conn.send({t:"state",G:G?clone(G):null,S:SERIES})}
+function updStatus(){
+  if(me===null){$status.style.display="none";return}
+  $status.style.display="";
+  $status.textContent=`Player ${me+1}${me===0?" · host":""} · ${partnerProf?"connected":(me===0?"waiting":"connecting")}`;
+}
+function wire(c){
+  if(conn&&conn!==c){try{conn.close()}catch(e){}}
+  conn=c;
+  const up=()=>{netState="up";netMsg="";sendHello();updStatus();updPartner()};
+  if(c.open)up();else c.on("open",up);
+  c.on("data",onMsg);
+  c.on("close",()=>{
+    if(conn!==c)return;
+    conn=null;partnerProf=null;netState=me===1?"retry":"waiting";
+    updStatus();updPartner();
+    if(me===1)scheduleRejoin();
+  });
+  c.on("error",()=>{});
+}
+function onMsg(m){
+  if(!m||typeof m!=="object")return;
+  if(m.t==="hello"&&m.prof&&typeof m.prof==="object"){
+    partnerProf={name:String(m.prof.name||"").slice(0,16),team:clamp(m.prof.team,0,TEAMS.length-1)};
+    updStatus();updPartner();updSeries();
+    if(me===0)broadcast();
+  }else if(m.t==="state"&&me===1){
+    if(m.S&&m.S.pts){SERIES=m.S;lset("pwd3_S",JSON.stringify(SERIES))}
+    if(m.G&&typeof m.G==="object"){if(!G||G.v!==m.G.v){G=m.G;paint()}}
+    else if(G){G=null;paint()}
+    else updSeries();
+  }else if(m.t==="act"&&me===0){
+    handle(m.a,1);
+  }
+}
+function hostStart(){
+  netClose();me=0;lset("pwd2_role","0");
+  try{const g=JSON.parse(lget("pwd3_G"));if(g&&g.scr)G=g}catch(e){}
+  if(!/^[A-Z]{5}$/.test(roomCode))roomCode=newCode();
+  openHost(roomCode,0);
+}
+function openHost(code,tries){
+  roomCode=code;lset("pwd3_code",code);netState="waiting";netMsg="";
+  peer=new Peer(PFX+code);
+  peer.on("open",()=>{updStatus();updPartner()});
+  peer.on("connection",c=>wire(c));
+  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+  peer.on("error",err=>{
+    const ty=err&&err.type;
+    if(ty==="unavailable-id"){
+      try{peer.destroy()}catch(e){}
+      if(tries<4)setTimeout(()=>{if(me===0)openHost(code,tries+1)},2500);
+      else setTimeout(()=>{if(me===0)openHost(newCode(),0)},300);
+    }else{netState="error";netMsg=ty||"error";updPartner()}
+  });
+  paint();
+}
+function guestStart(code){
+  netClose();me=1;lset("pwd2_role","1");
+  roomCode=String(code).toUpperCase().replace(/[^A-Z]/g,"").slice(0,5);lset("pwd3_code",roomCode);
+  netState="connecting";
+  peer=new Peer();
+  peer.on("open",dial);
+  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+  peer.on("error",err=>{
+    netState="retry";netMsg=err&&err.type==="peer-unavailable"?"Room not found yet. Is the host ready? Retrying…":"Connection hiccup. Retrying…";
+    updPartner();
+    if(peer&&peer.destroyed)rejoinT=setTimeout(()=>{if(me===1)guestStart(roomCode)},3000);else scheduleRejoin();
+  });
+  paint();
+}
+function dial(){
+  if(me!==1||!peer||peer.destroyed||!peer.open||(conn&&conn.open))return;
+  netState="connecting";updPartner();
+  wire(peer.connect(PFX+roomCode,{reliable:true}));
+}
+function scheduleRejoin(){clearTimeout(rejoinT);rejoinT=setTimeout(dial,3000)}
+function dispatch(a){if(me===0)handle(a,0);else if(me===1)send(a)}
+
+/* ---------- host logic ---------- */
+function handle(a,from){
+  if(!a||typeof a.type!=="string")return;
+  if(HOSTONLY.has(a.type)&&from!==0)return;
+  const t=a.type;
+  if(t==="begin"){begin(a.m);return}
+  if(t==="resetseries"){bumpSeries(s=>{s.pts=[0,0];s.wins=[0,0];s.titles=[0,0]});return}
+  if(!G)return;
+  const g=G.g;
+  switch(t){
+    case "menu":G={v:G.v,scr:"lobby"};commit();return;
+    case "go":if(G.scr==="intro")startSession();return;
+    case "next":if(G.scr==="result"&&G.weekend){
+        if(G.wk.i>=ORDER.length-1){
+          const p=G.wk.pts,w=p[0]>p[1]?0:p[1]>p[0]?1:-1;G.scr="podium";G.w=w;
+          if(w>=0)bumpSeries(s=>{s.titles[w]++});
+        }else{G.wk.i++;G.cur=ORDER[G.wk.i];G.scr="intro"}
+        commit()}return;
+    case "again":
+      if(G.scr==="result"&&!G.weekend){G.scr="intro";commit()}
+      else if(G.scr==="podium")begin("weekend");
+      return;
+    /* quiz */
+    case "ans":{
+      if(G.scr!=="quiz"||from!==g.who||(g.phase!=="main"&&g.phase!=="steal"))return;
+      const q=Q[g.qs[g.i]],o=g.opts[a.k];
+      if(o===undefined||g.wrong.includes(o))return;
+      if(o===q[2]){
+        const pts=g.phase==="main"?10+Math.round(5*clamp(a.rem,0,15)/15):5;
+        G.sc[g.who]+=pts;g.ev={t:"ok",who:g.who,pts};g.phase="done";
+      }else{
+        g.wrong.push(o);
+        if(g.phase==="main"){g.who=1-g.who;g.phase="steal";g.qid++;g.ev={t:"wrong",who:g.who}}
+        else{g.phase="done";g.ev={t:"both"}}
+      }
+      commit();return}
+    case "miss":
+      if(G.scr!=="quiz"||from!==g.who||g.phase!=="main"||a.qid!==g.qid)return;
+      g.who=1-g.who;g.phase="steal";g.qid++;g.ev={t:"time",who:g.who};commit();return;
+    case "qnext":
+      if(G.scr!=="quiz"||g.phase!=="done")return;
+      g.i++;
+      if(g.i>=g.n){
+        if(G.sc[0]!==G.sc[1]){endSession();return}
+        const used=new Set(g.qs),pool=Q.map((_,k)=>k).filter(k=>!used.has(k));
+        if(!pool.length){endSession();return}
+        g.qs.push(shuffle(pool)[0]);g.n=g.qs.length;
+      }
+      g.who=(g.first+g.i)%2;g.phase="main";g.wrong=[];g.opts=shuffle(Q[g.qs[g.i]].slice(2,6));g.qid++;g.ev=null;
+      commit();return;
+    /* lights */
+    case "lstart":
+      if(G.scr!=="lights"||g.phase!=="ready")return;
+      g.phase="run";g.rid=(g.rid||0)+1;g.hold=Math.round(Math.random()*2600);g.res=[null,null];
+      { const rid=g.rid;clearTimeout(hostTimer);
+        hostTimer=setTimeout(()=>{if(G&&G.scr==="lights"&&G.g.rid===rid&&G.g.phase==="run"){G.g.res=G.g.res.map(r=>r||{none:1});resolveLights()}},12000); }
+      commit();return;
+    case "react":{
+      if(G.scr!=="lights"||g.phase!=="run"||a.rid!==g.rid||g.res[from])return;
+      const r=a.res||{};
+      g.res[from]=r.fs?{fs:1}:(typeof r.t==="number"&&r.t>=0&&r.t<20000)?{t:Math.round(r.t)}:{none:1};
+      if(g.res[0]&&g.res[1])resolveLights();else commit();
+      return}
+    case "lnext":
+      if(G.scr!=="lights"||g.phase!=="done")return;
+      g.r++;
+      if(g.r>=g.n){endSession();return}
+      g.phase="ready";commit();return;
+    /* pit */
+    case "pick":{
+      if(G.scr!=="pit"||g.phase!=="pick"||g.locked[from])return;
+      const k=+a.k;if(!(k>=0&&k<=2))return;
+      picks[from]=k;g.locked[from]=true;
+      if(g.locked[0]&&g.locked[1]){
+        const same=picks[0]===picks[1];
+        g.same=same;
+        g.res=[0,1].map(p=>{const R=RISK[picks[p]],hit=Math.random()<R.ok;let pts=hit?R.win:R.lose;if(same)pts-=1;return{k:picks[p],hit,pts}});
+        g.res.forEach((r,p)=>G.sc[p]+=r.pts);
+        g.phase="reveal";
+      }
+      commit();return}
+    case "pnext":
+      if(G.scr!=="pit"||g.phase!=="reveal")return;
+      g.i++;
+      if(g.i>=g.n){endSession();return}
+      g.phase="pick";g.locked=[false,false];g.res=null;picks=[null,null];commit();return;
+  }
+}
+function begin(m){
+  const pr=partner();if(!pr||!(m==="weekend"||ORDER.includes(m)))return;
+  const names=[prof.name.trim()||"Player 1",pr.name.trim()||"Player 2"];
+  if(names[0]===names[1])names[1]+=" 2";
+  const teams=[prof.team,pr.team];if(teams[0]===teams[1])teams[1]=(teams[1]+1)%TEAMS.length;
+  G={v:G?G.v:0,scr:"intro",mode:m,weekend:m==="weekend",cur:m==="weekend"?ORDER[0]:m,names,teams,sc:[0,0],wk:{i:0,pts:[0,0],log:[]}};
+  commit();
+}
+function startSession(){
+  const m=G.cur,n=NCOUNT[m][G.weekend?1:0];
+  G.sc=[0,0];G.scr=m;G.w=null;G.best=null;
+  if(m==="quiz"){
+    const qs=shuffle(Q.map((_,i)=>i)).slice(0,n),first=Math.random()<.5?0:1;
+    G.g={n,base:n,i:0,first,qs,who:first,phase:"main",wrong:[],opts:shuffle(Q[qs[0]].slice(2,6)),qid:1,ev:null};
+  }else if(m==="lights"){
+    G.g={n,r:0,phase:"ready",rid:0,hold:0,res:[null,null],best:[null,null],out:null};
+  }else{
+    picks=[null,null];
+    G.g={n,i:0,list:shuffle(SCEN.map((_,i)=>i)).slice(0,n),phase:"pick",locked:[false,false],res:null,same:false};
+  }
+  commit();
+}
+function resolveLights(){
+  clearTimeout(hostTimer);
+  const g=G.g,[a,b]=g.res;let w=-1;
+  if(a.fs&&b.fs)w=-1;else if(a.fs)w=1;else if(b.fs)w=0;
+  else if(a.t!=null&&b.t!=null)w=a.t<b.t?0:b.t<a.t?1:-1;
+  else if(a.t!=null)w=0;else if(b.t!=null)w=1;
+  if(w>=0)G.sc[w]++;
+  g.out=w;
+  g.res.forEach((r,p)=>{if(r.t!=null&&(g.best[p]==null||r.t<g.best[p]))g.best[p]=r.t});
+  g.phase="done";commit();
+}
+function endSession(){
+  const m=G.cur,sc=G.sc,w=sc[0]>sc[1]?0:sc[1]>sc[0]?1:-1;
+  const pts=w<0?[22,22]:w===0?[25,18]:[18,25];
+  G.w=w;G.pts=pts;G.best=m==="lights"?G.g.best:null;G.scr="result";
+  if(G.weekend){G.wk.pts[0]+=pts[0];G.wk.pts[1]+=pts[1];G.wk.log.push({m,w,pts})}
+  bumpSeries(s=>{s.pts[0]+=pts[0];s.pts[1]+=pts[1];if(w>=0)s.wins[w]++});
+  commit();
+}
+
+/* ---------- views ---------- */
+function setColors(teams){
+  const r=document.documentElement.style;
+  r.setProperty("--p0",TEAMS[teams[0]].c);r.setProperty("--p1",TEAMS[teams[1]].c);
+}
+function board(sc,active){
+  return `<div class="board">${[0,1].map(i=>`<div class="pcard ${active===i?"on":""}" style="--c:var(--p${i})"><div><div class="pn">${nm(i)}${i===me?'<span class="you">you</span>':""}</div><div class="pt">${esc(TEAMS[G.teams[i]].name)}</div></div><div class="ps">${+sc[i]||0}</div></div>`).join("")}</div>`;
+}
+function wkBar(){
+  if(!G.weekend)return "";
+  return `<div class="wk">${ORDER.map((m,i)=>`<i class="${i<=G.wk.i?"d":""}"></i>`).join("")}</div>`;
+}
+function hostBtn(act,label){
+  return `<div class="row">${me===0?`<button class="btn go" data-act="${act}">${label}</button>`:`<p class="mu">Waiting for ${nm(0)} to continue…</p>`}</div>`;
+}
+function render(html){$app.innerHTML=html}
+function confetti(){
+  const d=document.createElement("div");d.className="confetti";
+  const em=["🏁","🏆","🍾","🎉","🏎️"];
+  for(let i=0;i<36;i++){const s=document.createElement("span");s.textContent=em[i%em.length];s.style.left=Math.random()*100+"%";s.style.animationDuration=(2.5+Math.random()*2.5)+"s";s.style.animationDelay=Math.random()*.8+"s";d.appendChild(s)}
+  document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
+}
+function seriesHtml(){
+  const s=SERIES,pr=partner();
+  const n=[(s&&s.names&&s.names[0])||(me===0?prof.name:(pr&&pr.name))||"Player 1",(s&&s.names&&s.names[1])||(me===1?prof.name:(pr&&pr.name))||"Player 2"];
+  if(!s||(!s.pts[0]&&!s.pts[1]))return `<div class="small">No races yet. Every session you win adds 25 points to your season total (18 for the loser), and the standings stay between visits.</div>`;
+  const lead=s.pts[0]>s.pts[1]?0:s.pts[1]>s.pts[0]?1:-1;
+  return `<div class="stand">${[0,1].map(i=>`<div class="s" style="--c:var(--p${i})"><div class="n">${esc(n[i])}${lead===i?" 👑":""}</div><div class="v">${+s.pts[i]||0}</div><div class="small">sessions won ${+s.wins[i]||0} · titles ${+(s.titles&&s.titles[i])||0}</div></div>`).join("")}</div>`;
+}
+function updSeries(){const el=document.getElementById("series");if(el)el.innerHTML=seriesHtml()}
+function updPartner(){
+  const el=document.getElementById("partner");if(!el)return;
+  const pr=partnerProf;
+  let h;
+  if(me===0){
+    h=pr?`<span class="dot on"></span><b>${esc(pr.name||"Player 2")}</b> is here. Pick a game below.`
+        :`<span class="dot"></span>Waiting for Player 2. On the other device open this app, tap <b>Join</b>, and enter this room code:<div class="code">${esc(roomCode)}</div>`;
+    if(netState==="error")h+=`<div class="warn">Connection problem (${esc(netMsg)}). Check your internet connection and reload.</div>`;
+  }else{
+    h=pr?`<span class="dot on"></span><b>${esc(pr.name||"Player 1")}</b> is here. Waiting for them to pick a game.`
+        :`<span class="dot"></span>${netState==="connecting"?"Connecting to room ":"Looking for room "}<b>${esc(roomCode)}</b>…${netMsg?`<div class="small">${esc(netMsg)}</div>`:""}`;
+  }
+  el.innerHTML=h;
+  document.querySelectorAll(".mode").forEach(b=>{b.disabled=!(pr&&me===0)});
+}
+function roleView(){
+  $status.style.display="none";$home.style.display="none";
+  render(`<div class="hero"><h1>Two screens, one season.</h1><p>Open this app on both devices. One of you hosts and gets a room code, the other joins with it. No accounts.</p></div>
+   <div class="panel"><div class="label">Host a game</div>
+    <button class="btn go rolebtn" data-act="role0">I'm the host (get a room code)</button>
+    <div class="small">The host's device runs the game; if the host closes the app, the game pauses until they reopen it.</div></div>
+   <div class="panel"><div class="label">Join a game</div>
+    <input class="nm" id="codein" style="--c:var(--red);text-transform:uppercase;letter-spacing:.3em" maxlength="5" placeholder="ROOM CODE" value="${esc(roomCode)}" autocomplete="off" autocapitalize="characters">
+    <button class="btn rolebtn" data-act="join">Join</button></div>`);
+}
+function lobbyView(){
+  const pr0=partner(),other=pr0?pr0.team:(prof.team+1)%TEAMS.length;
+  setColors(me===0?[prof.team,other]:[other,prof.team]);
+  const me0=me===0;
+  render(`<div class="hero"><h1>${me0?"You're the host.":"You're in."}</h1><p>${me0?"Pick your team, wait for your partner, then choose a game.":"Pick your team. The host chooses the game."}</p></div>
+   <div class="panel"><div class="label">You are Player ${me+1}</div>
+    <input class="nm" id="myname" style="--c:var(--p${me})" maxlength="16" placeholder="Your name" value="${esc(prof.name)}" autocomplete="off">
+    <div class="chips">${TEAMS.map((t,k)=>`<button class="chip ${prof.team===k?"sel":""}" style="--c:${t.c}" data-act="team" data-k="${k}">${esc(t.name)}</button>`).join("")}</div>
+    <div class="partner" id="partner"></div></div>
+   <div class="panel"><div class="label">Season standings</div><div id="series"></div>
+    ${me0?`<div class="row" style="justify-content:flex-start;margin-top:10px">${resetAsk?`<span class="small">Reset standings to zero?</span><button class="ghost" data-act="resetyes">Yes, reset</button><button class="ghost" data-act="resetno">Cancel</button>`:`<button class="ghost" data-act="resetask">Reset season</button>`}</div>`:""}</div>
+   <div class="modes">
+    <button class="mode big" data-act="begin" data-m="weekend" disabled><span class="ic">🏆</span><h3>Grand Prix Weekend</h3><p>All three sessions back to back. Win a session for 25 points, lose it for 18. Most points takes the trophy.</p></button>
+    ${ORDER.map(m=>`<button class="mode" data-act="begin" data-m="${m}" disabled><span class="ic">${INFO[m].ic}</span><h3>${INFO[m].t}</h3><p>${INFO[m].d}</p></button>`).join("")}
+   </div>
+   <div class="row"><button class="ghost" data-act="switchrole">Switch role</button></div>`);
+  updPartner();updSeries();
+}
+function introView(){
+  const m=G.cur;
+  render(`${board(G.weekend?G.wk.pts:[0,0],-1)}${wkBar()}
+   <div class="res"><div class="qmeta">${G.weekend?SESSION[m]:"Single session"}</div><div class="big">${INFO[m].ic} ${INFO[m].t}</div><p class="mu">${INFO[m].d}</p></div>
+   ${hostBtn("go","Start →")}`);
+}
+function quizView(){
+  const g=G.g,q=Q[g.qs[g.i]],who=g.who,ph=g.phase;
+  let msg="";const e=g.ev;
+  if(e){
+    if(e.t==="ok")msg=`✅ ${nm(e.who)} nails it: +${+e.pts}`;
+    else if(e.t==="wrong")msg=`❌ Not quite. ${nm(e.who)} can steal for 5 points.`;
+    else if(e.t==="time")msg=`⏱ Time's up. ${nm(e.who)} can steal for 5 points.`;
+    else msg="❌ Both missed it. The right answer is highlighted.";
+  }
+  if(T.qid!==g.qid){T.qid=g.qid;T.t0=performance.now()}
+  const mine=me===who&&(ph==="main"||ph==="steal");
+  render(`${board(G.sc,who)}${wkBar()}
+    <div class="qmeta">${g.i>=(g.base||g.n)?"⚡ Sudden death · first to score wins":`Question ${g.i+1} of ${g.n}`} · ${esc(q[0])}</div>
+    <div class="turn">${ph==="steal"?"🔄 Steal chance! ":""}${ph==="done"?"":(me===who?"<b>Your turn</b>":`Over to <b style="color:var(--p${who})">${nm(who)}</b>`)}</div>
+    ${ph==="main"?`<div class="timer"><i id="tb"></i></div>`:""}
+    <h2 class="q">${esc(q[1])}</h2>
+    <div class="opts">${g.opts.map((o,k)=>{
+      let cls="";
+      if(ph==="done"){if(o===q[2])cls="ok";else if(g.wrong.includes(o))cls="bad"}
+      else if(g.wrong.includes(o))cls="bad";
+      const dis=!mine||g.wrong.includes(o);
+      return `<button class="opt ${cls}" data-act="ans" data-k="${k}" ${dis?"disabled":""}>${esc(o)}</button>`}).join("")}</div>
+    ${msg?`<div class="msg">${msg}</div>`:""}
+    ${ph==="done"?`<p class="fact">💡 ${esc(q[6])}</p>${hostBtn("qnext",g.i+1>=g.n?(G.sc[0]===G.sc[1]?"⚡ Sudden death →":"Final result →"):"Next question →")}`:""}`);
+  if(ph==="main"){
+    tickId=setInterval(()=>{
+      const r=15-(performance.now()-T.t0)/1000,b=document.getElementById("tb");
+      if(b)b.style.width=Math.max(0,r/15*100)+"%";
+      if(r<=0){clearInterval(tickId);tickId=null;if(me===who&&T.missed!==g.qid){T.missed=g.qid;dispatch({type:"miss",qid:g.qid})}}
+    },100);
+  }
+}
+const remaining=()=>clamp(15-(performance.now()-T.t0)/1000,0,15);
+
+/* lights: each screen measures its own reaction, so network lag cannot cheat anyone */
+function stopLights(){LT.forEach(clearTimeout);LT=[];L={rid:-1,st:"idle",on:0,t0:0,rep:false}}
+function startLocal(rid,hold){
+  LT.forEach(clearTimeout);LT=[];
+  L={rid,st:"lights",on:0,t0:0,rep:false};
+  for(let k=0;k<5;k++)LT.push(setTimeout(()=>{if(L.rid===rid&&L.st==="lights"){L.on=k+1;updLights()}},700+k*750));
+  LT.push(setTimeout(()=>{
+    if(L.rid!==rid||L.st!=="lights")return;
+    L.on=0;L.st="go";L.t0=performance.now();updLights();
+    LT.push(setTimeout(()=>{if(L.rid===rid&&!L.rep)report({none:1})},3000));
+  },700+4*750+hold));
+}
+function report(res){
+  if(L.rep)return;L.rep=true;L.st="sent";updLights();
+  dispatch({type:"react",rid:L.rid,res});
+}
+function press(){
+  if(!G||G.scr!=="lights"||G.g.phase!=="run"||L.rid!==G.g.rid)return;
+  if(L.st==="lights")report({fs:1});
+  else if(L.st==="go"){const t=performance.now()-L.t0;report(t<80?{fs:1}:{t:Math.round(t)})}
+}
+function updLights(){
+  if(!G||G.scr!=="lights"||G.g.phase!=="run")return;
+  document.querySelectorAll(".lt").forEach((e,k)=>e.classList.toggle("on",k<L.on));
+  const st=document.getElementById("st"),pad=document.getElementById("mypad");
+  if(st)st.textContent=L.st==="lights"?"Lights incoming… don't jump it.":L.st==="go"?"GO GO GO!":L.st==="sent"?"Locked in. Waiting for the other screen…":"";
+  if(pad)pad.disabled=L.st==="sent";
+}
+const lightsRow=on=>`<div class="lights">${[0,1,2,3,4].map(k=>`<span class="lt ${k<on?"on":""}"></span>`).join("")}</div>`;
+const fmtT=t=>(t/1000).toFixed(3)+"s";
+function lightsView(){
+  const g=G.g;
+  if(g.phase==="run"&&L.rid!==g.rid)startLocal(g.rid,clamp(g.hold,0,3000));
+  if(g.phase!=="run"&&L.st!=="idle")stopLights();
+  let body="";
+  if(g.phase==="ready")body=`${lightsRow(0)}<p class="hint">Start ${g.r+1} of ${g.n}. When the five lights go out, hit the big pad on your own screen (or press Space) as fast as you can. Too early and you lose the round.</p>${hostBtn("lstart","Start the lights")}`;
+  else if(g.phase==="run")body=`${lightsRow(L.on)}<p class="hint" id="st"></p><button class="pad" id="mypad" style="--c:var(--p${me})">${nm(me)}<small>TAP OR SPACE</small></button>`;
+  else{
+    const lab=r=>r.fs?"🚨 Jump start":r.t!=null?fmtT(r.t):"No reaction";
+    const head=g.out<0?"Nobody scores":`🟢 ${nm(g.out)} wins the start!`;
+    body=`${lightsRow(0)}<div class="cols">${[0,1].map(p=>`<div class="col" style="--c:var(--p${p})"><div class="pn">${nm(p)}</div><div class="pts" style="font-size:26px">${lab(g.res[p])}</div></div>`).join("")}</div>
+      <div class="res"><div class="big">${head}</div></div>${hostBtn("lnext",g.r+1>=g.n?"Result →":"Next start →")}`;
+  }
+  render(`${board(G.sc,-1)}${wkBar()}<div class="qmeta">Start ${g.r+1} of ${g.n}</div>${body}`);
+  updLights();
+}
+function pitView(){
+  const g=G.g,s=SCEN[g.list[g.i]];
+  let body;
+  if(g.phase==="pick"){
+    const mine=g.locked[me],other=g.locked[1-me];
+    body=`<div class="scn"><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p></div>
+     <div class="turn">${mine?`🔒 Locked in. ${other?"":`Waiting for ${nm(1-me)}…`}`:`Make your call, <b style="color:var(--p${me})">${nm(me)}</b>. Your pick is secret until you both lock in.`} <span class="mu">${other?`${nm(1-me)} has locked in.`:""}</span></div>
+     <div class="opts">${s[2].map((lab,k)=>`<button class="opt ${mine&&PK.i===g.i&&PK.k===k?"sel":""}" data-act="pick" data-k="${k}" ${mine?"disabled":""}>${esc(lab)}<span class="risk">${RISK[k].tag}</span></button>`).join("")}</div>`;
+  }else{
+    body=`<div class="scn"><h2>${esc(s[0])}</h2><p>${esc(s[1])}</p></div>${g.same?`<p class="msg">💨 You both chose the same strategy. Dirty air costs 1 point each.</p>`:""}
+     <div class="cols">${[0,1].map(p=>{const r=g.res[p];return `<div class="col" style="--c:var(--p${p})"><div class="pn">${nm(p)}</div><p style="margin:6px 0;font-size:15px">${esc(s[2][r.k])}</p><p class="mu" style="margin:0">${RISK[r.k].k} · ${r.k===0?"locked in":r.hit?"it paid off ✅":"it didn't land ❌"}</p><div class="pts ${r.pts>=0?"pos":"neg"}">${r.pts>0?"+":""}${+r.pts}</div></div>`}).join("")}</div>
+     ${hostBtn("pnext",g.i+1>=g.n?"Final result →":"Next call →")}`;
+  }
+  render(`${board(G.sc,-1)}${wkBar()}<div class="qmeta">Call ${g.i+1} of ${g.n}</div>${body}`);
+}
+function resultView(){
+  const m=G.cur,w=G.w,sc=G.sc,unit=m==="lights"?"round wins":"points";
+  const ex=G.best?"Fastest reactions: "+[0,1].filter(i=>G.best[i]!=null).map(i=>`${nm(i)} ${fmtT(G.best[i])}`).join(" · "):"";
+  if(w>=0&&lastConf!==G.v){lastConf=G.v;confetti()}
+  const last=G.weekend&&G.wk.i>=ORDER.length-1;
+  render(`${board(G.weekend?G.wk.pts:sc,w)}${wkBar()}<div class="res"><div class="qmeta">${G.weekend?SESSION[m]+" result":INFO[m].t}</div><div class="big">${w<0?"Dead heat!":`${nm(w)} wins!`}</div>
+    <p class="mu">${nm(0)} ${+sc[0]} – ${+sc[1]} ${nm(1)} (${unit})</p>${ex?`<p class="mu">${ex}</p>`:""}
+    <p>Season points: <b>${nm(0)} +${+G.pts[0]}</b> · <b>${nm(1)} +${+G.pts[1]}</b></p></div>
+    ${G.weekend?hostBtn("next",last?"Podium ceremony →":"Next session →"):(me===0?`<div class="row"><button class="btn go" data-act="again">Rematch</button><button class="btn" data-act="menu">Back to menu</button></div>`:`<div class="row"><p class="mu">Waiting for ${nm(0)} to continue…</p></div>`)}`);
+}
+function podiumView(){
+  const p=G.wk.pts,w=G.w;
+  if(w>=0&&lastConf!==G.v){lastConf=G.v;confetti()}
+  render(`${board(p,w)}<div class="res"><div class="qmeta">Grand Prix weekend complete</div><div class="big">${w<0?"A perfect tie. Rematch required.":`🏆 ${nm(w)} takes the trophy!`}</div></div>
+   <div class="panel"><table><tr><th>Session</th><th>Winner</th><th class="r">${nm(0)}</th><th class="r">${nm(1)}</th></tr>
+   ${G.wk.log.map(l=>`<tr><td>${esc(SESSION[l.m])} · ${esc(INFO[l.m].t)}</td><td>${l.w<0?"Tie":nm(l.w)}</td><td class="r">${+l.pts[0]}</td><td class="r">${+l.pts[1]}</td></tr>`).join("")}
+   <tr><td><b>Total</b></td><td></td><td class="r"><b>${+p[0]}</b></td><td class="r"><b>${+p[1]}</b></td></tr></table></div>
+   ${me===0?`<div class="row"><button class="btn go" data-act="again">New weekend</button><button class="btn" data-act="menu">Back to menu</button></div>`:`<div class="row"><p class="mu">Waiting for ${nm(0)} to continue…</p></div>`}`);
+}
+
+function paint(){
+  if(me===null)return roleView();
+  clearInterval(tickId);tickId=null;
+  updStatus();
+  const inGame=G&&G.scr&&G.scr!=="lobby";
+  $home.style.display=(me===0&&inGame)?"":"none";
+  if(!inGame){stopLights();return lobbyView()}
+  try{
+    setColors(G.teams);
+    if(G.scr!=="lights")stopLights();
+    ({intro:introView,quiz:quizView,lights:lightsView,pit:pitView,result:resultView,podium:podiumView}[G.scr]||lobbyView)();
+  }catch(err){
+    render(`<div class="warn">Something went sideways with the game state. ${me===0?"Press Menu to reset it.":"Ask the host to press Menu."}</div>`);
+    $home.style.display=me===0?"":"none";
+  }
+}
+
+/* ---------- wiring ---------- */
+const LOCAL={
+  role0(){hostStart()},
+  join(){const v=(document.getElementById("codein").value||"").toUpperCase().replace(/[^A-Z]/g,"");if(v.length===5)guestStart(v)},
+  switchrole(){netClose();me=null;G=null;lset("pwd2_role","");lset("pwd3_G","");paint()},
+  team(el){prof.team=+el.dataset.k;saveProf();pushPresence();paint()},
+  resetask(){resetAsk=true;paint()},resetno(){resetAsk=false;paint()},
+  resetyes(){resetAsk=false;handle({type:"resetseries"},0);paint()}
+};
+$app.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");
+  if(!el||el.disabled)return;
+  const t=el.dataset.act;
+  if(LOCAL[t])return LOCAL[t](el);
+  const a={type:t};
+  if(el.dataset.k!==undefined)a.k=+el.dataset.k;
+  if(el.dataset.m!==undefined)a.m=el.dataset.m;
+  if(t==="ans")a.rem=remaining();
+  if(t==="pick"&&G&&G.g)PK={i:G.g.i,k:a.k};
+  dispatch(a);
+  if(t==="pick"&&me===1&&G&&G.g){G.g.locked[1]=true;paint()}
+});
+$app.addEventListener("pointerdown",e=>{if(e.target.closest("#mypad")){e.preventDefault();press()}});
+$app.addEventListener("input",e=>{
+  if(e.target.id==="myname"){prof.name=e.target.value.slice(0,16);saveProf();pushPresence()}
+});
+document.addEventListener("keydown",e=>{
+  if(e.target&&e.target.tagName==="INPUT")return;
+  if(G&&G.scr==="lights"&&(e.code==="Space"||e.key==="Enter")){e.preventDefault();if(!e.repeat)press()}
+});
+$home.addEventListener("click",()=>dispatch({type:"menu"}));
+
+if(me===0)hostStart();
+else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
+else{me=null;roleView()}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
