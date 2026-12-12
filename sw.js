@@ -1,5 +1,5 @@
 /* Offline app shell. Networking (room codes) still needs internet. */
-const CACHE = "pwd-v1";
+const CACHE = "pwd-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (e) => {
   if (!cacheable) return;
   /* network first so updates arrive, cache as the offline fallback */
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-store" })
       .then((res) => {
         if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
