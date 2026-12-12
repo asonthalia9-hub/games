@@ -731,7 +731,18 @@ $home.addEventListener("click",()=>dispatch({type:"menu"}));
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;roleView()}
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const APP_VER="2";
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+/* self-heal: if a newer version is published, wipe stale caches and reload once */
+fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
+  if(!v||String(v.v)===APP_VER)return;
+  let tried=null;try{tried=sessionStorage.getItem("pwd_reload")}catch(e){}
+  if(tried===String(v.v))return;
+  try{sessionStorage.setItem("pwd_reload",String(v.v))}catch(e){}
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.unregister()))}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  location.reload();
+}).catch(()=>{});
 </script>
 </body>
 </html>
