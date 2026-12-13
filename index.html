@@ -21,7 +21,7 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Titillium W
 body{min-height:100vh;background:radial-gradient(900px 420px at 50% -160px,#3a0b10 0,transparent 65%),var(--bg)}
 .wrap{max-width:760px;margin:0 auto;padding:14px 16px 60px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 14px;border-bottom:2px solid var(--red);margin-bottom:18px}
-.logo{font-weight:900;font-style:italic;font-size:22px;letter-spacing:.01em}
+.logo{font-weight:900;font-style:normal;font-size:22px;letter-spacing:.01em}
 .logo b{color:var(--red)}
 .logo small{display:block;font-style:normal;font-weight:600;font-size:11px;letter-spacing:.22em;color:var(--mu);text-transform:uppercase}
 .tr{display:flex;align-items:center;gap:8px}
@@ -731,7 +731,7 @@ $home.addEventListener("click",()=>dispatch({type:"menu"}));
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;roleView()}
-const APP_VER="3";
+const APP_VER="4";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
