@@ -119,7 +119,7 @@ html{-webkit-text-size-adjust:100%}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo">PIT WALL <b>DUEL</b><small>F1 2026 · Two screens · v2 simultaneous trivia</small></div>
+    <div class="logo">PIT WALL <b>DUEL</b><small>F1 2026 · Two screens</small></div>
     <div class="tr"><span class="chipst" id="status" style="display:none"></span><button class="ghost" id="homeBtn" style="display:none">⌂ Menu</button></div>
   </div>
   <div id="app"></div>
@@ -731,7 +731,7 @@ $home.addEventListener("click",()=>dispatch({type:"menu"}));
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;roleView()}
-const APP_VER="2";
+const APP_VER="3";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
