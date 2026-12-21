@@ -1,6 +1,6 @@
-# Pit Wall Duel: F1 2026 (installable two-player app)
+# Pidge Games (installable two-player games)
 
-Static website. No server, no accounts. The two devices connect directly through
+Static website. Games: Wavelength. No server, no accounts. The two devices connect directly through
 PeerJS (free public broker) using a 5-letter room code.
 
 ## Put it online with GitHub Pages (no git needed)
