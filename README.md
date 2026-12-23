@@ -26,3 +26,11 @@ PeerJS (free public broker) using a 5-letter room code.
 - Needs internet (room codes go through the PeerJS broker; moves go device to device).
 - Some corporate networks block WebRTC; use personal devices on home Wi-Fi or mobile data.
 - If the host closes the app the game pauses; reopening resumes with the same code.
+
+## Backgammon online sync (Firebase, free)
+1. console.firebase.google.com > Add project > Build > Realtime Database > Create database.
+2. Rules tab, paste and publish: `{"rules":{"bg":{"$id":{".read":true,".write":true}}}}`
+3. Copy the database URL (ends in `firebaseio.com` or `firebasedatabase.app`) and set it as `FB_DEFAULT` in `index.html`
+   (or paste it once in the app under Backgammon > Play online).
+4. One player taps New game and shares the 8-character code; the other taps Join with code.
+Games are kept under unguessable codes; anyone with a code can read that game.

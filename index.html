@@ -526,7 +526,7 @@ $app.addEventListener("input",e=>{
 $app.addEventListener("keydown",e=>{
   if(e.key!=="Enter"||!e.target.dataset||!e.target.dataset.draft)return;
   const k=e.target.dataset.draft;
-  if(k.startsWith("bg")){if(k==="bgcode")act("bgload");return}
+  if(k.startsWith("bg")){if(k==="bgcode")act("bgload");else if(k==="bgjc")act("bgjoin");return}
   act(k==="name"?"host":k==="code"?"join":k==="pack"?"startwl":"sendclue");
 });
 $app.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-act]");if(b&&!b.disabled)act(b.dataset.act,b)});
@@ -885,7 +885,7 @@ const BG=(()=>{
   const b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const unb64=s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
   const enc=g=>b64(JSON.stringify(g));
-  function dec(code){try{return check(JSON.parse(unb64(code)),{link:true})}catch(e){return{err:"That code isn't readable"}}}
+  function dec(code,o){try{return check(JSON.parse(unb64(code)),{link:!(o&&o.link===false)})}catch(e){return{err:"That code isn't readable"}}}
   return{start,movesFor,legal,doMove,roll,endTurn,newGame,check,enc,dec,maxUse,apply,cp};
 })();
 /*BGE-END*/
@@ -895,10 +895,10 @@ const BGC=["#9b8cff","#34e5b4"];
 function bgLoadSaved(){
   try{
     const r=JSON.parse(lget("pg_bg")||"null");
-    if(r&&r.g){const v=BG.check(r.g);if(v.g)BGR={g:v.g,undo:Array.isArray(r.undo)?r.undo.slice(-80):[],mode:r.mode==="async"?"async":"pass",side:r.side===1?1:0,sent:!!r.sent}}
+    if(r&&r.g){const v=BG.check(r.g);if(v.g)BGR={g:v.g,undo:Array.isArray(r.undo)?r.undo.slice(-80):[],mode:r.mode==="async"||r.mode==="online"?r.mode:"pass",side:r.side===1?1:0,sent:!!r.sent,code:/^[A-Z2-9]{8}$/.test(r.code)?r.code:"",joined:!!r.joined}}
   }catch(e){}
 }
-function bgSave(){if(BGR)lset("pg_bg",JSON.stringify({g:BGR.g,undo:BGR.undo,mode:BGR.mode,side:BGR.side,sent:BGR.sent}))}
+function bgSave(){if(BGR)lset("pg_bg",JSON.stringify({g:BGR.g,undo:BGR.undo,mode:BGR.mode,side:BGR.side,sent:BGR.sent,code:BGR.code||"",joined:!!BGR.joined}))}
 const bgSnap=g=>({p:g.p.slice(),b:g.b.slice(),o:g.o.slice(),r:g.r.slice(),ov:g.ov,w:g.w,val:g.val,ms:g.ms.slice()});
 function bgLink(g){return location.href.split("#")[0]+"#bg="+BG.enc(g)}
 async function bgSend(){
@@ -985,15 +985,16 @@ function bgBoard(g,v,canAct,srcs,dests,sel){
 }
 function bgHomeView(){
   const R=BGR;
-  const cont=R?`<div class="card"><div class="lbl">Saved game</div><p style="font-weight:700">${esc(R.g.n[0])} vs ${esc(R.g.n[1])} <span class="mu">· ${R.g.ms[0]}-${R.g.ms[1]} · ${R.mode==="async"?"by message":"one device"}</span></p><p class="mu sm" style="margin:4px 0 12px">${R.g.ov?"Finished. Open it to play a rematch.":R.mode==="async"&&R.g.t!==R.side?"Waiting for "+esc(R.g.n[R.g.t])+" to move.":esc(R.g.n[R.g.t])+" to move."}</p><button class="btn go" data-act="bgcont">Continue</button></div>`:"";
+  const cont=R?`<div class="card"><div class="lbl">Saved game</div><p style="font-weight:700">${esc(R.g.n[0])} vs ${esc(R.g.n[1])} <span class="mu">· ${R.g.ms[0]}-${R.g.ms[1]} · ${R.mode==="online"?"online":R.mode==="async"?"by message":"one device"}</span></p><p class="mu sm" style="margin:4px 0 12px">${R.g.ov?"Finished. Open it to play a rematch.":R.mode!=="pass"&&R.g.t!==R.side?"Waiting for "+esc(R.g.n[R.g.t])+" to move.":esc(R.g.n[R.g.t])+" to move."}</p><button class="btn go" data-act="bgcont">Continue</button></div>`:"";
   return`<button class="link" data-act="bgexit" style="padding-left:0">← All games</button>
-  <div class="hero" style="padding-top:2px"><h1>🎲 Backgammon</h1><p>No room needed. Play on one device, or send each move to a friend as a link. Your game is saved after every move.</p></div>
+  <div class="hero" style="padding-top:2px"><h1>🎲 Backgammon</h1><p>No room needed. Play online (the game lives in the app and updates by itself), on one device, or by sending links. Your game is saved after every move.</p></div>
   ${BGMSG?`<div class="banner">${esc(BGMSG)}</div>`:""}
   ${cont}
+  ${bgOnlineCard()}
   <div class="card stack"><div class="lbl" style="margin:0">One device, pass and play</div>
     <div class="row"><input class="inp" data-draft="bg0" maxlength="16" placeholder="${esc(prof.name||"Player 1")}" value="${esc(DRAFT.bg0||"")}" aria-label="Player 1 name" autocomplete="off"><input class="inp" data-draft="bg1" maxlength="16" placeholder="Player 2" value="${esc(DRAFT.bg1||"")}" aria-label="Player 2 name" autocomplete="off"></div>
     <button class="btn go" data-act="bgstartp">Start pass and play</button></div>
-  <div class="card stack"><div class="lbl" style="margin:0">Play by message</div>
+  <div class="card stack"><div class="lbl" style="margin:0">Play by link (no sync needed)</div>
     <p class="mu sm">Take your turn whenever, then send the move over WhatsApp, iMessage or anything else. Your friend opens the link and replies the same way.</p>
     <div class="row"><input class="inp" data-draft="bgme" maxlength="16" placeholder="${esc(prof.name||"Your name")}" value="${esc(DRAFT.bgme||"")}" aria-label="Your name" autocomplete="off"><input class="inp" data-draft="bgopp" maxlength="16" placeholder="Friend's name" value="${esc(DRAFT.bgopp||"")}" aria-label="Friend's name" autocomplete="off"></div>
     <button class="btn" data-act="bgstarta">Start a game to send</button></div>
@@ -1003,7 +1004,7 @@ function bgHomeView(){
   <div class="card"><details><summary>Rules in brief</summary>Standard backgammon on 24 points. Purple moves counter-clockwise into the bottom right home board, green mirrors it. Checkers on the bar must re-enter first. Landing on a lone checker hits it. Bear off once all 15 checkers are home. You must play as many dice as you can, and the larger die if only one can be played. A win scores 1, a gammon (loser has borne off none) 2, a backgammon (loser still has a checker on the bar or in your home board) 3. No doubling cube.</details></div>`;
 }
 function bgPlayView(){
-  const R=BGR,g=R.g,async=R.mode==="async";
+  const R=BGR,g=R.g,async=R.mode!=="pass",online=R.mode==="online";
   const v=async?R.side:g.t,myTurn=!g.ov&&(!async||g.t===R.side);
   const L=myTurn?BG.legal(g):[];
   const srcs=new Set(L.map(m=>m.f));
@@ -1020,10 +1021,14 @@ function bgPlayView(){
   if(g.ov){
     const w=g.w,kind=g.val===3?"Backgammon, 3 points":g.val===2?"Gammon, 2 points":"1 point";
     h+=`<div class="card win"><div class="t">🏆</div><h1>${nm(w)} wins!</h1><p class="mu" style="margin-top:6px">${kind}. Match ${g.ms[0]} to ${g.ms[1]}.</p></div><div class="stack">`;
-    if(async&&g.by===R.side)h+=`<button class="btn go" data-act="bgsend">Send result</button>`;
-    h+=`<button class="btn ${async&&g.by===R.side?"":"go"}" data-act="bgrematch">Rematch</button><button class="btn ghost" data-act="bgexit">All games</button></div>`;
+    const sendRes=async&&!online&&g.by===R.side;
+    if(sendRes)h+=`<button class="btn go" data-act="bgsend">Send result</button>`;
+    h+=`<button class="btn ${sendRes?"":"go"}" data-act="bgrematch">Rematch</button><button class="btn ghost" data-act="bgexit">All games</button></div>`;
   }else if(!myTurn){
-    h+=`${dice}<div class="card stack"><div class="wait">Waiting for ${nm(g.t)} to move</div>
+    if(online)h+=`${dice}<div class="card stack"><div class="wait">Waiting for ${nm(g.t)}. This updates by itself.</div>
+      ${R.joined||R.side===1?"":`<p class="mu sm" style="text-align:center">${nm(1)} hasn't joined yet. Give them the game code <b>${esc(R.code)}</b>.</p>`}
+      <button class="btn" data-act="bgsync">↻ Check for their move</button></div>`;
+    else h+=`${dice}<div class="card stack"><div class="wait">Waiting for ${nm(g.t)} to move</div>
       <button class="btn go" data-act="bgsend">Send my move again</button><button class="btn ghost" data-act="bgcopy">Copy link</button>
       <input class="inp" data-draft="bgcode" placeholder="Paste their reply link or code" value="${esc(DRAFT.bgcode||"")}" aria-label="Link or code" autocomplete="off" autocapitalize="off">
       <button class="btn" data-act="bgload">Load their move</button></div>`;
@@ -1034,9 +1039,10 @@ function bgPlayView(){
     const hint=none?(g.r.length?"No legal move with these dice.":"All dice played."):g.b[g.t]?"You have a checker on the bar. Tap it, then a highlighted spot.":BGSEL==null?"Tap a checker with a yellow ring, then a highlighted spot.":"Tap a highlighted spot to move there.";
     h+=`${dice}<p class="mu sm msg">${hint}</p>${canOff?`<button class="btn go" data-act="bgpt" data-i="off" style="margin-bottom:10px">Bear off this checker</button>`:""}<div class="row">`;
     if(R.undo.length)h+=`<button class="btn" data-act="bgundo">↩ Undo</button>`;
-    if(none)h+=`<button class="btn go" data-act="bgend">${async?"Send my move":"End turn"}</button>`;
+    if(none)h+=`<button class="btn go" data-act="bgend">${online?"End turn":async?"Send my move":"End turn"}</button>`;
     h+=`</div>`;
   }
+  if(online)h+=`<p class="mu sm" style="text-align:center;margin-top:14px">Game code <b>${esc(R.code)}</b>${R.off?" · offline, will retry":""}</p>`;
   h+=`<div class="foot"><button class="link" data-act="bgexit">Back to games (saved)</button></div>`;
   return h;
 }
@@ -1054,10 +1060,10 @@ function bgAct(name,el){
     case"bgstarta":bgStart("async");break;
     case"bgload":{const err=bgIncoming(DRAFT.bgcode);if(err){BGMSG=err;paint()}else DRAFT.bgcode="";break}
     case"bgroll":
-      if(R&&!R.g.ov&&!R.g.rl&&(R.mode!=="async"||R.g.t===R.side)){BG.roll(R.g);R.undo=[];BGSEL=null;BGMSG="";bgSave();paint()}
+      if(R&&!R.g.ov&&!R.g.rl&&(R.mode==="pass"||R.g.t===R.side)){BG.roll(R.g);R.undo=[];BGSEL=null;BGMSG="";bgSave();paint()}
       break;
     case"bgpt":{
-      if(!R||R.g.ov||!R.g.rl||(R.mode==="async"&&R.g.t!==R.side))break;
+      if(!R||R.g.ov||!R.g.rl||(R.mode!=="pass"&&R.g.t!==R.side))break;
       const k=el.dataset.i==="bar"?"bar":el.dataset.i==="off"?"off":+el.dataset.i;
       const L=BG.legal(R.g);
       if(BGSEL!=null){
@@ -1080,24 +1086,111 @@ function bgAct(name,el){
     case"bgend":{
       if(!R||R.g.ov||!R.g.rl||BG.legal(R.g).length)break;
       BG.endTurn(R.g);R.undo=[];R.sent=false;BGSEL=null;
-      BGMSG=R.mode==="async"?"":`Pass the device to ${R.g.n[R.g.t]}.`;
+      BGMSG=R.mode==="pass"?`Pass the device to ${R.g.n[R.g.t]}.`:"";
       bgSave();paint();
-      if(R.mode==="async")bgSend();
+      if(R.mode==="async")bgSend();else if(R.mode==="online")bgSync();
       break;
     }
     case"bgsend":bgSend();break;
+    case"bgsync":bgSync(true);break;
+    case"bgfbsave":{const u=bgFbNorm(DRAFT.bgfb);if(!u)BGMSG="That doesn't look like a Firebase database URL.";else{lset("pg_fb",u);BGMSG="Sync server saved.";DRAFT.bgfb=""}paint();break}
+    case"bgcreate":bgOnlineCreate();break;
+    case"bgjoin":bgOnlineJoin();break;
     case"bgcopy":if(R){try{navigator.clipboard.writeText(bgLink(R.g));BGMSG="Link copied.";paint()}catch(e){prompt("Copy this link:",bgLink(R.g))}}break;
     case"bgrematch":{
       if(!R||!R.g.ov)break;
       if(R.mode==="async"&&R.g.by===R.side&&!R.sent&&!confirm("You haven't sent the result yet. Start a rematch anyway?"))break;
-      const o=R.g,g=BG.newGame({id:o.id,n:o.n,ms:o.ms,gn:o.gn+1,sq:o.sq+1,by:R.mode==="async"?R.side:0});
-      R.g=g;R.undo=[];R.sent=false;BGSEL=null;BGMSG=R.mode==="async"?"":`${g.n[g.t]} starts with the opening roll.`;
+      const o=R.g,g=BG.newGame({id:o.id,n:o.n,ms:o.ms,gn:o.gn+1,sq:o.sq+1,by:R.mode!=="pass"?R.side:0});
+      R.g=g;R.undo=[];R.sent=false;BGSEL=null;BGMSG=R.mode==="pass"?`${g.n[g.t]} starts with the opening roll.`:"";
       bgSave();paint();
-      if(R.mode==="async"&&g.t!==R.side)bgSend();
+      if(R.mode==="async"&&g.t!==R.side)bgSend();else if(R.mode==="online")bgSync();
       break;
     }
   }
 }
+/* ----- online play: the game lives in a free Firebase Realtime Database (REST, no SDK). Each game is one
+   unguessable 8-letter code. Only the player to move writes, once, at the end of their turn. ----- */
+const FB_DEFAULT="";/* e.g. "https://your-project-default-rtdb.firebaseio.com" */
+const bgFbNorm=u=>{u=String(u||"").trim().replace(/\/+$/,"");return/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)?u:""};
+const fbUrl=()=>bgFbNorm(lget("pg_fb"))||bgFbNorm(FB_DEFAULT);
+async function fbGet(path){const r=await fetch(fbUrl()+"/bg/"+path+".json",{cache:"no-store"});if(!r.ok)throw new Error("http "+r.status);return r.json()}
+async function fbPut(path,val){const r=await fetch(fbUrl()+"/bg/"+path+".json",{method:"PUT",body:JSON.stringify(val)});if(!r.ok)throw new Error("http "+r.status)}
+const bgNewCode=()=>Array.from({length:8},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)]).join("");
+function bgOnlineCard(){
+  const url=fbUrl();
+  if(!url)return`<div class="card stack"><div class="lbl" style="margin:0">Play online (one-time setup)</div>
+    <p class="mu sm">Create a free Firebase Realtime Database, then paste its URL here. Both players need the same URL.</p>
+    <input class="inp" data-draft="bgfb" placeholder="https://your-project-default-rtdb.firebaseio.com" value="${esc(DRAFT.bgfb||"")}" aria-label="Database URL" autocomplete="off" autocapitalize="off">
+    <button class="btn" data-act="bgfbsave">Save sync server</button></div>`;
+  return`<div class="card stack"><div class="lbl" style="margin:0">Play online</div>
+    <p class="mu sm">No links. The game lives in the app and updates when either of you opens it.</p>
+    <div class="row"><input class="inp" data-draft="bgme" maxlength="16" placeholder="${esc(prof.name||"Your name")}" value="${esc(DRAFT.bgme||"")}" aria-label="Your name" autocomplete="off"><button class="btn go" data-act="bgcreate">New game</button></div>
+    <div class="row"><input class="inp code" data-draft="bgjc" maxlength="8" placeholder="CODE" value="${esc(DRAFT.bgjc||"")}" aria-label="Game code" autocomplete="off" autocapitalize="characters" style="font-size:18px"><button class="btn" data-act="bgjoin">Join with code</button></div></div>`;
+}
+async function bgOnlineCreate(){
+  if(!fbUrl()){BGMSG="Set up the sync server first.";paint();return}
+  if(BGR&&!BGR.g.ov&&!confirm("Replace the Backgammon game saved on this device with a new one?"))return;
+  const name=String(DRAFT.bgme||prof.name||"").trim().slice(0,16)||"Player 1";
+  const g=BG.newGame({id:Math.random().toString(36).slice(2,8),n:[name,"Player 2"],by:0});
+  const code=bgNewCode();
+  try{
+    if(await fbGet(code+"/g")!=null)throw new Error("taken");
+    await fbPut(code+"/g",BG.enc(g));
+  }catch(e){BGMSG="Couldn't reach the sync server. Check the URL, the database rules and your connection.";paint();return}
+  BGR={g,undo:[],mode:"online",side:0,sent:true,code,joined:false};BGSCR="play";BGSEL=null;BGMSG="";bgSave();paint();
+}
+async function bgOnlineJoin(){
+  const code=String(DRAFT.bgjc||"").toUpperCase().replace(/[^A-Z2-9]/g,"");
+  if(!fbUrl()){BGMSG="Set up the sync server first.";paint();return}
+  if(!/^[A-Z2-9]{8}$/.test(code)){BGMSG="Game codes are 8 letters or digits.";paint();return}
+  if(BGR&&BGR.code===code){BGSCR="play";BGMSG="";paint();return}
+  try{
+    const[gs,j]=await Promise.all([fbGet(code+"/g"),fbGet(code+"/j")]);
+    if(gs==null){BGMSG="No game with that code.";paint();return}
+    const v=BG.dec(gs,{link:false});
+    if(v.err){BGMSG="Can't use that game: "+v.err+".";paint();return}
+    if(typeof j==="string"&&j){BGMSG="That game already has two players.";paint();return}
+    if(BGR&&!BGR.g.ov&&!confirm("Joining replaces the Backgammon game saved on this device. Continue?"))return;
+    const name=String(DRAFT.bgme||prof.name||"").trim().slice(0,16)||"Player 2";
+    await fbPut(code+"/j",name);
+    const g=v.g;g.n[1]=name;
+    BGR={g,undo:[],mode:"online",side:1,sent:true,code,joined:true};
+    DRAFT.bgjc="";BGSCR="play";BGSEL=null;BGMSG="";bgSave();paint();
+  }catch(e){BGMSG="Couldn't reach the sync server.";paint()}
+}
+let bgSyncing=false;
+async function bgSync(manual){
+  const R=BGR;
+  if(!R||R.mode!=="online"||!R.code||bgSyncing||!fbUrl())return;
+  bgSyncing=true;let changed=false;
+  try{
+    const[gs,j]=await Promise.all([fbGet(R.code+"/g"),fbGet(R.code+"/j")]);
+    if(R!==BGR)return;
+    if(typeof j==="string"&&j){
+      if(!R.joined){R.joined=true;changed=true}
+      if(R.side===0&&j.slice(0,16)!==R.g.n[1]){R.g.n[1]=j.slice(0,16);changed=true}
+    }
+    if(gs==null)await fbPut(R.code+"/g",BG.enc(R.g));
+    else{
+      const v=BG.dec(gs,{link:false});
+      if(v.g&&v.g.id===R.g.id){
+        if(v.g.sq>R.g.sq){
+          if(R.side===0&&typeof j==="string"&&j)v.g.n[1]=j.slice(0,16);
+          if(R.side===1)v.g.n[1]=R.g.n[1];
+          R.g=v.g;R.undo=[];BGSEL=null;changed=true;
+        }else if(v.g.sq<R.g.sq&&R.g.by===R.side)await fbPut(R.code+"/g",BG.enc(R.g));
+      }
+    }
+    if(R.off){R.off=false;changed=true}
+  }catch(e){if(!R.off){R.off=true;changed=true}if(manual)BGMSG="Couldn't reach the sync server.";}
+  finally{bgSyncing=false}
+  if(changed||manual){bgSave();paint()}
+}
+function bgSyncTick(){if(!document.hidden&&BGR&&BGR.mode==="online")bgSync()}
+setInterval(bgSyncTick,5000);
+document.addEventListener("visibilitychange",bgSyncTick);
+window.addEventListener("online",bgSyncTick);
+window.addEventListener("focus",bgSyncTick);
 bgLoadSaved();
 window.addEventListener("hashchange",bgHash);
 
@@ -1105,7 +1198,7 @@ window.addEventListener("hashchange",bgHash);
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;paint()}
-const APP_VER="8";
+const APP_VER="9";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
@@ -1118,6 +1211,8 @@ fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(as
   location.reload();
 }).catch(()=>{});
 bgHash();
+if(BGR&&BGR.mode==="online"&&!BGR.g.ov&&!bgOn){bgOn=true;BGSCR="play";paint()}
+bgSyncTick();
 /*TEST*/
 </script>
 </body>
