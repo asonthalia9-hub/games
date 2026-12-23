@@ -94,7 +94,9 @@ details{color:var(--mu);font-size:13.5px;line-height:1.55}details summary{cursor
 .err{color:#ff8c9a;font-size:13px;margin-top:8px}
 .foot{text-align:center;margin-top:20px}
 .link{background:none;border:0;color:var(--mu);font:600 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;padding:6px}
-.hand{display:grid;grid-template-columns:repeat(2,70px);justify-content:center;gap:8px;margin-top:2px}
+.hand{display:grid;grid-template-columns:repeat(2,70px);grid-auto-columns:70px;justify-content:center;gap:8px;margin-top:2px;overflow-x:auto}
+.hand>div>.pc{width:100%}
+.fan{display:flex;justify-content:center;padding-left:12px;margin-top:4px}.fan .pc{margin-left:-12px;flex:none}.pc.pm{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,111,181,.45)}
 .pc.sm{width:46px;border-radius:7px}.pc.sm b{font-size:15px!important}.pc.sm span{font-size:13px!important}
 .prow{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
 .pc{aspect-ratio:5/7;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;border:2px solid transparent;padding:0;color:#15172a}
@@ -574,13 +576,13 @@ const SUITS=["♠","♥","♦","♣"],RANKS=["A","2","3","4","5","6","7","8","9"
 const cRank=id=>id%13+1,cSuit=id=>Math.floor(id/13),cVal=id=>cRank(id);
 let PK={a:null,b:null,peek:null},SNAP=false,SEL=[],pkStep=-1;
 function baoEnsurePile(g){
-  if(g.deck.length===0&&g.disc.length>1){const top=g.disc.pop();g.deck=shuffle(g.disc);g.disc=[top]}
+  if(g.deck.length===0&&g.disc.length>1){const top=g.disc.pop();g.deck=shuffle(g.disc);g.disc=[top];g.pm=[]}
   return g.deck.length>0;
 }
 function baoStart(){
   const n0=prof.name||"Player 1",n1=(partnerProf&&partnerProf.name)||"Player 2";
   const d=shuffle([...Array(52).keys()]);
-  G={scr:"bao",v:G?G.v:0,names:[n0,n1],hands:[d.splice(0,4),d.splice(0,4)],deck:d,disc:[],turn:rnd(2),phase:"look",ready:[false,false],press:null,lp:null,drawn:null,power:null,tv:null,baoBy:null,step:0,msg:""};
+  G={scr:"bao",v:G?G.v:0,names:[n0,n1],hands:[d.splice(0,4),d.splice(0,4)],deck:d,disc:[],turn:rnd(2),phase:"look",ready:[false,false],press:null,lp:null,pm:[],tc:null,drawn:null,power:null,tv:null,baoBy:null,step:0,msg:""};
   commit();
 }
 function baoFinish(g){if(g.press){g.press.slots.forEach((sl,i)=>g.hands[g.press.by][sl]=g.press.cards[i]);g.press=null}g.phase="over";g.scr="bfinal";g.drawn=null;g.step++}
@@ -592,7 +594,7 @@ function baoEnd(g){
 /* end of a player's turn: the only moment BAO can be called (unless it was already called) */
 function baoTurnDone(g){if(g.baoBy==null){g.phase="callbao";g.power=null;g.drawn=null;g.step++}else baoEnd(g)}
 function baoPlace(g,card,usePower){
-  g.disc.push(card);g.tv=cVal(card);g.drawn=null;
+  g.disc.push(card);g.tv=cVal(card);g.tc=card;g.drawn=null;
   const r=cRank(card),me_=g.turn,op=1-me_;
   const has=h=>h.some(x=>x!=null);
   const pw=!usePower?null:r===7||r===8?"self":r===9||r===10?"opp":r===11?"swap":null;
@@ -612,34 +614,32 @@ function baoHandle(a,from){
   }
   /* Pressing: first player to put a card in the middle owns the press; the other is locked out until it resolves */
   if(t==="b_put"){
-    if(g.phase==="look"||g.tv==null||g.closeTv)return;
+    if(g.phase==="look"||g.tv==null)return;
     if(g.press&&g.press.by!==from)return;
     const sl=+a.slot,h=g.hands[from];
     if(!Number.isInteger(sl)||sl<0||sl>=h.length||h[sl]==null)return;
-    if(!g.press){g.press={by:from,cards:[],slots:[]};g.lp=null}
+    if(!g.press){g.press={by:from,cards:[],slots:[],tv:g.tv,top:g.tc};g.lp=null}
     g.press.cards.push(h[sl]);g.press.slots.push(sl);h[sl]=null;
     commit();return;
   }
   if(t==="b_pressdone"){
     const pr=g.press;if(!pr||pr.by!==from||!pr.cards.length)return;
-    const h=g.hands[from],top=g.disc[g.disc.length-1],sum=pr.cards.reduce((x,c)=>x+cVal(c),0),who=g.names[from],ok=sum===g.tv;
-    g.lp={by:from,cards:pr.cards.slice(),tv:g.tv,top,ok,sum};
+    const h=g.hands[from],sum=pr.cards.reduce((x,c)=>x+cVal(c),0),who=g.names[from],ok=sum===pr.tv;
+    g.lp={by:from,cards:pr.cards.slice(),tv:pr.tv,top:pr.top,ok,sum};
     g.press=null;
     if(ok){
-      g.disc.splice(g.disc.length-1,0,...g.lp.cards);g.tv=null;
+      g.disc.push(...g.lp.cards);g.pm=(g.pm||[]).concat(g.lp.cards);if(g.tc===pr.top){g.tv=null;g.tc=null}
       g.msg=`${who} pressed ${g.lp.cards.map(c=>RANKS[cRank(c)-1]).join(" + ")} onto the pile`;
       if(h.every(x=>x==null)){baoFinish(g)}
     }else{
       pr.slots.forEach((sl,i)=>{h[sl]=pr.cards[i]});
       g.msg=`${who} missed a press and takes a penalty card`;
-      if(baoEnsurePile(g)){const c=g.deck.pop(),i=h.indexOf(null);if(i>=0)h[i]=c;else h.push(c)}
+      if(baoEnsurePile(g))h.push(g.deck.pop());
     }
-    if(g.closeTv){g.tv=null;g.closeTv=false}
     commit();return;
   }
   if(!mine)return;
   if(t==="b_draw"&&g.phase==="draw"){
-    if(g.press)g.closeTv=true;else g.tv=null;
     if(!baoEnsurePile(g)){baoFinish(g);commit();return}
     g.drawn=g.deck.pop();g.phase="decide";g.step++;commit();return;
   }
@@ -661,9 +661,11 @@ function baoHandle(a,from){
   }
 }
 const baoScore=h=>h.reduce((s,x)=>s+(x==null?0:cVal(x)),0);
+/* first four cards form a 2x2 block; penalty cards go in new columns to the right */
+const slotPos=i=>i<4?`grid-column:${i%2+1};grid-row:${Math.floor(i/2)+1}`:`grid-column:${3+Math.floor((i-4)/2)};grid-row:${(i-4)%2+1}`;
 function pcard(id,o){
   o=o||{};
-  const cls="pc"+(o.sm?" sm":"")+(o.sel?" sel":"")+(o.pick?" pick":"")+(o.tap?" tap":"");
+  const cls="pc"+(o.sm?" sm":"")+(o.pm?" pm":"")+(o.sel?" sel":"")+(o.pick?" pick":"")+(o.tap?" tap":"");
   const tag=o.tap?`button data-act="bslot" data-p="${o.p}" data-s="${o.s}"`:"div";
   const end=o.tap?"button":"div";
   if(id==null)return`<div class="pc empty"></div>`;
@@ -676,8 +678,8 @@ function baoView(){
   if(g.step!==pkStep){PK={a:null,b:null,peek:null};pkStep=g.step}
   const you=me,opp=1-me,myTurn=g.turn===me,ph=g.phase;
   const pr=g.press,lockedOut=!!pr&&pr.by!==me,pressing=!!pr&&pr.by===me;
-  /* pressing is open from the moment a card lands in the middle until the next player draws */
-  const canPress=g.tv!=null&&!g.closeTv&&ph!=="look"&&!lockedOut;
+  /* pressing is open from the moment a card lands in the middle until the next player plays a card */
+  const canPress=g.tv!=null&&ph!=="look"&&!lockedOut;
   if(!canPress&&!pressing)SEL=[];
   if(PK.a!=null&&g.hands[you][PK.a]==null)PK.a=null;
   const tapMine=canPress||pressing||(ph==="decide"&&myTurn)||(ph==="power"&&myTurn&&(g.power==="self"||g.power==="swap"));
@@ -685,22 +687,23 @@ function baoView(){
   const hand=(p,tap)=>{
     const hs=g.hands[p];
     return`<div class="hand">${hs.map((id,s)=>{
-      if(id==null)return pcard(null);
+      if(id==null)return`<div style="${slotPos(s)}">${pcard(null)}</div>`;
       let up=false;
       if(ph==="look"&&p===you&&!g.ready[you]&&(s===2||s===3))up=true;
       if(PK.peek&&PK.peek.p===p&&PK.peek.s===s)up=true;
       const sel=p===you&&SEL.includes(s);
       const pick=((p===you&&PK.a===s)||(p!==you&&PK.b===s));
-      return pcard(id,{up,sel,pick,tap,p,s});
+      return`<div style="${slotPos(s)}">${pcard(id,{up,sel,pick,tap,p,s})}</div>`;
     }).join("")}</div>`;
   };
   const sb=`<div class="sb"><div class="pl p0 ${g.turn===0&&ph!=="look"?"on":""}"><i>${esc(g.names[0])}${g.baoBy===0?" · BAO":""}</i></div><div class="rd">${ph==="look"?"Memorise":"Turn"}</div><div class="pl p1 ${g.turn===1&&ph!=="look"?"on":""}"><i>${g.baoBy===1?"BAO · ":""}${esc(g.names[1])}</i></div></div>`;
   let h=sb;
   if(g.baoBy!=null)h+=`<div class="banner">📣 ${esc(g.names[g.baoBy])} called BAO. ${g.baoBy===me?"Waiting for the last turn.":"This is the last turn."}</div>`;
   h+=`<div class="card"><div class="lbl">${esc(g.names[opp])}'s cards</div>${hand(opp,tapOpp)}</div>`;
-  const top=g.disc.length?g.disc[g.disc.length-1]:null;
+  const top=g.tc!=null&&g.tv!=null?g.tc:g.disc.length?g.disc[g.disc.length-1]:null;
   h+=`<div class="card mid"><div class="pile"><div class="lbl">Draw pile</div>${g.deck.length?`<div class="pc back"><i></i></div>`:`<div class="pc empty"></div>`}<small class="mu">${g.deck.length} left</small></div>
   <div class="pile"><div class="lbl">Middle</div>${top!=null?`<div ${(canPress||pressing)&&SEL.length?'data-act="bmid" style="cursor:pointer;outline:3px solid #34e5b4;border-radius:12px"':""}>${pcard(top,{up:true})}</div>`:`<div class="pc empty"></div>`}<small class="mu">${(canPress||pressing)&&SEL.length?"Tap to put it down":canPress?"Match "+g.tv+" to press":"&nbsp;"}</small></div></div>`;
+  if(g.disc.length>1||(g.pm&&g.pm.length))h+=`<div class="card" style="padding:12px 12px 14px"><div class="lbl">Pile · ${g.disc.length} card${g.disc.length===1?"":"s"}${(g.pm||[]).length?" · pink = pressed":""}</div><div class="fan">${g.disc.slice(-7).map(c=>pcard(c,{up:true,sm:1,pm:(g.pm||[]).includes(c)})).join("")}</div></div>`;
   if(pr)h+=`<div class="card"><div class="lbl">${esc(g.names[pr.by])} is putting cards down</div><div class="prow">${pr.cards.map(c=>pcard(c,{up:pr.by===me,sm:1})).join("")}</div></div>`;
   if(g.lp){const l=g.lp;h+=`<div class="card"><div class="lbl">${esc(g.names[l.by])} pressed: ${l.ok?"✓ match":"✗ no match, penalty card"}</div><div class="prow">${l.cards.map(c=>pcard(c,{up:true,sm:1})).join("")}<b style="font-size:20px">= ${l.sum}</b></div><div class="lbl" style="margin-top:12px">Original card</div><div class="prow">${pcard(l.top,{up:true,sm:1})}<b style="font-size:20px">= ${l.tv}</b></div></div>`}
   if(g.msg)h+=`<p class="mu sm msg">${esc(g.msg)}</p>`;
@@ -744,7 +747,7 @@ function baoView(){
 function baoFinalView(){
   const g=G,sc=[baoScore(g.hands[0]),baoScore(g.hands[1])];
   const w=sc[0]<sc[1]?0:sc[1]<sc[0]?1:-1;
-  const hand=p=>`<div class="hand">${g.hands[p].map(id=>id==null?pcard(null):pcard(id,{up:true})).join("")}</div>`;
+  const hand=p=>`<div class="hand">${g.hands[p].map((id,i)=>`<div style="${slotPos(i)}">${id==null?pcard(null):pcard(id,{up:true})}</div>`).join("")}</div>`;
   return`<div class="card win"><div class="t">${w<0?"🤝":"🏆"}</div><h1>${w<0?"It's a tie":esc(g.names[w])+" wins!"}</h1><p class="mu" style="margin-top:8px;font-size:22px;font-weight:800"><span style="color:var(--p0)">${esc(g.names[0])} ${sc[0]}</span> · <span style="color:var(--p1)">${sc[1]} ${esc(g.names[1])}</span></p><p class="mu sm" style="margin-top:6px">Lowest total wins.${g.baoBy!=null?" "+esc(g.names[g.baoBy])+" called BAO.":""}</p></div>
   <div class="card"><div class="lbl">${esc(g.names[0])} · ${sc[0]}</div>${hand(0)}</div>
   <div class="card"><div class="lbl">${esc(g.names[1])} · ${sc[1]}</div>${hand(1)}</div>
@@ -760,7 +763,7 @@ function baoSetupView(){
   • Each player gets 4 face-down cards. You may look at your 2 bottom cards once, at the start.<br>
   • On your turn, draw a card. Put it in the middle, or swap it with one of your cards (the old card goes in the middle).<br>
   • If you put the card you drew straight into the middle (not when you swap it in), its power applies: 7 or 8 lets you look at one of your cards, 9 or 10 lets you look at one of your opponent's, Jack lets you swap one of your cards with one of theirs, blind.<br>
-  • From the moment a card lands in the middle until the next player draws, you can press: just tap a card of yours, tap the middle, repeat, then tap Done. Whoever starts first owns the press and the other player is locked out. If the cards add up to the middle card they stay in the pile, otherwise they go back to you plus a penalty card. Everyone then sees your cards next to the original.<br>
+  • From the moment a card lands in the middle until the next player plays a card, you can press: just tap a card of yours, tap the middle, repeat, then tap Done. Whoever starts first owns the press and the other player is locked out. If the cards add up to the middle card they stay in the pile, otherwise they go back to you plus a penalty card. Everyone then sees your cards next to the original.<br>
   • At the end of your turn you can call BAO, or choose No BAO. That is the only time it can be called. The other player gets one last turn, then all hands are revealed. Lowest total wins.<br>
   • Values: Ace 1, number cards face value, Jack 11, Queen 12, King 13.</details></div>`;
 }
@@ -783,7 +786,7 @@ function baoAct(name,el){
     case"bslot":{
       if(!g||g.scr!=="bao")break;
       const p=+el.dataset.p,s=+el.dataset.s;
-      if(p===me&&g.hands[me][s]!=null&&g.tv!=null&&!g.closeTv&&g.phase!=="look"&&!(g.press&&g.press.by!==me))SEL=[s];
+      if(p===me&&g.hands[me][s]!=null&&g.tv!=null&&g.phase!=="look"&&!(g.press&&g.press.by!==me))SEL=[s];
       if(g.phase==="decide"&&g.turn===me&&p===me)PK.a=s;
       else if(g.phase==="power"&&g.turn===me){
         if(g.power==="swap"){if(p===me)PK.a=s;else PK.b=s}
@@ -1228,7 +1231,7 @@ window.addEventListener("hashchange",bgHash);
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;paint()}
-const APP_VER="11";
+const APP_VER="12";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{

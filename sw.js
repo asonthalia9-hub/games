@@ -1,5 +1,5 @@
 /* Offline app shell. Networking (room codes) still needs internet. */
-const CACHE = "pidge-v11";
+const CACHE = "pidge-v12";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
