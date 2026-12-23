@@ -204,12 +204,12 @@ function bumpSeries(fn){const s=clone(SERIES);fn(s);SERIES=s;lset("pg_S",JSON.st
 function newRound(){
   const g=G;g.psy=g.round%2;g.phase="clue";g.clue="";g.guess=null;g.gain=null;
   g.tgt=14+rnd(73);
-  if(g.custom)g.spec=null;else{const list=PACKS[g.pack.id].s;g.spec=list[g.order[g.round%list.length]]}
+  if(g.custom)g.spec=null;else{const list=PACKS[g.pack.id].s;g.spec=list[g.order[g.ptr++%list.length]]}
 }
 function startGame(text){
   const pack=resolvePack(text);
   const n0=prof.name||"Player 1",n1=(partnerProf&&partnerProf.name)||"Player 2";
-  G={scr:"wl",v:G?G.v:0,pack,custom:!!pack.custom,names:[n0,n1],order:pack.custom?[]:shuffle([...Array(PACKS[pack.id].s.length).keys()]),round:0,total:6,pts:[0,0],hist:[]};
+  G={scr:"wl",v:G?G.v:0,pack,custom:!!pack.custom,names:[n0,n1],ptr:0,order:pack.custom?[]:shuffle([...Array(PACKS[pack.id].s.length).keys()]),round:0,total:6,pts:[0,0],hist:[]};
   newRound();commit();
 }
 function handle(a,from){
@@ -218,6 +218,7 @@ function handle(a,from){
   if(t==="menu"){G={scr:"menu",v:G?G.v:0};commit();return}
   if(t==="start"){if(partnerProf||from===1)startGame(a.pack);return}
   const g=G;if(!g||g.scr!=="wl")return;
+  if(t==="skip"&&g.phase==="clue"&&from===g.psy&&!g.custom){g.tgt=14+rnd(73);const list=PACKS[g.pack.id].s;g.spec=list[g.order[g.ptr++%list.length]];commit();return}
   if(t==="clue"&&g.phase==="clue"&&from===g.psy){
     const clue=String(a.clue||"").trim().slice(0,60);if(!clue)return;
     if(g.custom){
@@ -427,7 +428,7 @@ function wlView(){
       ${dialSvg({zones:1,tgt:g.tgt})}${legend}
       ${g.custom?`<div class="row" style="margin:14px 0 4px"><div><label class="lbl" for="le">Left end</label><input class="inp" id="le" data-draft="l" maxlength="24" placeholder="e.g. Cheap" value="${esc(DRAFT.l)}"></div><div><label class="lbl" for="re">Right end</label><input class="inp" id="re" data-draft="r" maxlength="24" placeholder="e.g. Pricey" value="${esc(DRAFT.r)}"></div></div>`:ends(g.spec)}
       <label class="lbl" for="cl">Your clue</label><input class="inp" id="cl" data-draft="clue" maxlength="60" placeholder="A word or short phrase" value="${esc(DRAFT.clue)}" autocomplete="off">
-      <div style="margin-top:12px"><button class="btn go" data-act="sendclue">Send clue</button></div></div>`;
+      <div style="margin-top:12px"><button class="btn go" data-act="sendclue">Send clue</button>${g.custom?"":`<button class="btn ghost" data-act="skip" style="margin-top:8px">🔀 Skip, new spectrum</button>`}</div></div>`;
     }else{
       h+=`<div class="card"><span class="badge g">You're guessing</span>${dialSvg({})}${ends(g.spec)}<div class="wait">${esc(psyName)} is thinking of a clue…</div></div>`;
     }
@@ -521,6 +522,7 @@ function act(name,el){
       if(!DRAFT.clue.trim())break;
       if(G.custom&&(!DRAFT.l.trim()||!DRAFT.r.trim()))break;
       dispatch({type:"clue",clue:DRAFT.clue,l:DRAFT.l,r:DRAFT.r});DRAFT.clue="";break;
+    case"skip":if(G&&G.scr==="wl"&&G.phase==="clue"&&me===G.psy&&!G.custom)dispatch({type:"skip"});break;
     case"lock":dispatch({type:"guess",v:GV});break;
     case"next":dispatch({type:"next",round:G.round});break;
     case"again":dispatch({type:"start",pack:G.pack.raw});break;
@@ -533,7 +535,7 @@ function act(name,el){
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;paint()}
-const APP_VER="5";
+const APP_VER="6";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
