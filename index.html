@@ -105,6 +105,12 @@ button.pc.tap{cursor:pointer;transition:transform .12s}button.pc.tap:active{tran
 .drawn{display:flex;flex-direction:column;align-items:center;gap:6px}.drawn .pc{width:84px}
 .banner{background:rgba(255,111,181,.16);border:1px solid rgba(255,111,181,.4);border-radius:14px;padding:10px 12px;font-weight:700;font-size:13px;margin-bottom:12px;text-align:center}
 .msg{text-align:center;margin:-4px 0 12px}
+.bgb{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.bgb [data-act]{cursor:pointer}
+.dice{display:flex;justify-content:center;gap:12px;margin:4px 0 12px}
+.die{width:54px;height:54px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}.die.used{opacity:.25}
+.offrow{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--mu);margin:10px 2px 0}
+.offrow i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -215,12 +221,20 @@ function bumpSeries(fn){const s=clone(SERIES);fn(s);SERIES=s;lset("pg_S",JSON.st
 function newRound(){
   const g=G;g.psy=g.round%2;g.phase="clue";g.clue="";g.guess=null;g.gain=null;
   g.tgt=14+rnd(73);
-  if(g.custom)g.spec=null;else{const list=PACKS[g.pack.id].s;g.spec=list[g.order[g.ptr++%list.length]]}
+  if(g.custom)g.spec=null;else pickSpec(g);
 }
+/* pick a spectrum pair not yet used this game (recycles only once the pack is exhausted) */
+function pickSpec(g){
+  if(!Array.isArray(g.used))g.used=[];
+  let c=g.order.filter(i=>!g.used.includes(i));
+  if(!c.length){g.used=g.cur!=null?[g.cur]:[];c=g.order.filter(i=>!g.used.includes(i))}
+  g.cur=c[0];g.used.push(c[0]);g.spec=PACKS[g.pack.id].s[c[0]];
+}
+function newTarget(g){let t;do{t=14+rnd(73)}while(t===g.tgt);g.tgt=t}
 function startGame(text){
   const pack=resolvePack(text);
   const n0=prof.name||"Player 1",n1=(partnerProf&&partnerProf.name)||"Player 2";
-  G={scr:"wl",v:G?G.v:0,pack,custom:!!pack.custom,names:[n0,n1],ptr:0,order:pack.custom?[]:shuffle([...Array(PACKS[pack.id].s.length).keys()]),round:0,total:6,pts:[0,0],hist:[]};
+  G={scr:"wl",v:G?G.v:0,pack,custom:!!pack.custom,names:[n0,n1],ptr:0,used:[],cur:null,order:pack.custom?[]:shuffle([...Array(PACKS[pack.id].s.length).keys()]),round:0,total:6,pts:[0,0],hist:[]};
   newRound();commit();
 }
 function handle(a,from){
@@ -230,7 +244,7 @@ function handle(a,from){
   if(t==="start"){if(partnerProf||from===1)startGame(a.pack);return}
   if(t.startsWith("b_")){baoHandle(a,from);return}
   const g=G;if(!g||g.scr!=="wl")return;
-  if(t==="skip"&&g.phase==="clue"&&from===g.psy&&!g.custom){g.tgt=14+rnd(73);const list=PACKS[g.pack.id].s;g.spec=list[g.order[g.ptr++%list.length]];commit();return}
+  if(t==="skip"&&g.phase==="clue"&&from===g.psy){newTarget(g);if(!g.custom)pickSpec(g);commit();return}
   if(t==="clue"&&g.phase==="clue"&&from===g.psy){
     const clue=String(a.clue||"").trim().slice(0,60);if(!clue)return;
     if(g.custom){
@@ -389,6 +403,7 @@ function roleView(){
     <div><label class="lbl" for="nm">Your name</label><input class="inp" id="nm" data-draft="name" maxlength="16" placeholder="e.g. Aayush" value="${esc(DRAFT.name)}" autocomplete="off"></div>
     <button class="btn go" data-act="host">Create a room</button>
   </div>
+  <button class="card game" data-act="openbg"><div class="ic" style="font-size:34px">🎲</div><div><h3>Backgammon</h3><p>No room needed. Pass and play, or send each move by message.</p></div></button>
   <div class="card stack">
     <div><label class="lbl" for="cd">Got a code?</label><input class="inp code" id="cd" data-draft="code" maxlength="5" placeholder="ABCDE" value="${esc(DRAFT.code)}" autocomplete="off" autocapitalize="characters"></div>
     <button class="btn" data-act="join">Join room</button>
@@ -406,6 +421,7 @@ function homeView(){
   ${roomCard()}${sc}
   <button class="card game" data-act="openwl"><div class="ic"><svg viewBox="0 0 48 30"><path d="M4 28A20 20 0 0 1 44 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M24 28L33 11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="28" r="4" fill="#fff"/></svg></div><div><h3>Wavelength</h3><p>Read each other's minds. Give clues for a hidden spot on a spectrum. 6 rounds, 1v1.</p></div></button>
   <button class="card game" data-act="openbao"><div class="ic"><svg viewBox="0 0 48 48"><rect x="8" y="9" width="22" height="30" rx="4" fill="#fff" opacity=".55" transform="rotate(-12 19 24)"/><rect x="18" y="9" width="22" height="30" rx="4" fill="#fff"/><text x="29" y="31" text-anchor="middle" font-size="17" font-weight="800" fill="#8b7bff" font-family="sans-serif">B</text></svg></div><div><h3>Bao</h3><p>Hidden cards, lowest total wins. Peek, swap, press, then call Bao. 1v1.</p></div></button>
+  <button class="card game" data-act="openbg"><div class="ic" style="font-size:34px">🎲</div><div><h3>Backgammon</h3><p>No room needed. Pass and play, or send each move by message.</p></div></button>
   <div class="card game soon"><div class="ic">🪺</div><div><h3>More coming soon</h3><p>New games will land here.</p></div></div>
   <div class="foot"><button class="link" data-act="leave">Leave room</button></div>`;
 }
@@ -441,7 +457,7 @@ function wlView(){
       ${dialSvg({zones:1,tgt:g.tgt})}${legend}
       ${g.custom?`<div class="row" style="margin:14px 0 4px"><div><label class="lbl" for="le">Left end</label><input class="inp" id="le" data-draft="l" maxlength="24" placeholder="e.g. Cheap" value="${esc(DRAFT.l)}"></div><div><label class="lbl" for="re">Right end</label><input class="inp" id="re" data-draft="r" maxlength="24" placeholder="e.g. Pricey" value="${esc(DRAFT.r)}"></div></div>`:ends(g.spec)}
       <label class="lbl" for="cl">Your clue</label><input class="inp" id="cl" data-draft="clue" maxlength="60" placeholder="A word or short phrase" value="${esc(DRAFT.clue)}" autocomplete="off">
-      <div style="margin-top:12px"><button class="btn go" data-act="sendclue">Send clue</button>${g.custom?"":`<button class="btn ghost" data-act="skip" style="margin-top:8px">🔀 Skip, new spectrum</button>`}</div></div>`;
+      <div style="margin-top:12px"><button class="btn go" data-act="sendclue">Send clue</button><button class="btn ghost" data-act="skip" style="margin-top:8px">${g.custom?"🔀 New target":"🔀 Skip, new extremes"}</button></div></div>`;
     }else{
       h+=`<div class="card"><span class="badge g">You're guessing</span>${dialSvg({})}${ends(g.spec)}<div class="wait">${esc(psyName)} is thinking of a clue…</div></div>`;
     }
@@ -470,7 +486,8 @@ function finalView(){
 function paint(){
   const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.draft?{k:ae.dataset.draft,s:ae.selectionStart}:null;
   let h;
-  if(me===null)h=roleView();
+  if(bgOn)h=bgScreen();
+  else if(me===null)h=roleView();
   else if(G&&G.scr==="wl")h=wlView();
   else if(G&&G.scr==="final")h=finalView();
   else if(G&&G.scr==="bao")h=baoView();
@@ -509,10 +526,12 @@ $app.addEventListener("input",e=>{
 $app.addEventListener("keydown",e=>{
   if(e.key!=="Enter"||!e.target.dataset||!e.target.dataset.draft)return;
   const k=e.target.dataset.draft;
+  if(k.startsWith("bg")){if(k==="bgcode")act("bgload");return}
   act(k==="name"?"host":k==="code"?"join":k==="pack"?"startwl":"sendclue");
 });
 $app.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-act]");if(b&&!b.disabled)act(b.dataset.act,b)});
 document.getElementById("brand").addEventListener("click",()=>{
+  if(bgOn){bgOn=false;BGSEL=null;BGMSG="";paint();return}
   if(me===null)return;
   if(G&&(G.scr==="wl"||G.scr==="bao")){if(confirm("Quit this game and go back to all games?"))dispatch({type:"menu"})}
   else if(G&&(G.scr==="final"||G.scr==="bfinal"))dispatch({type:"menu"});
@@ -520,6 +539,7 @@ document.getElementById("brand").addEventListener("click",()=>{
 });
 function saveName(){const n=(DRAFT.name||"").trim().slice(0,16);if(!n){roleErr="Please type your name first.";paint();return false}roleErr="";prof.name=n;lset("pg_prof",JSON.stringify(prof));return true}
 function act(name,el){
+  if(name.startsWith("bg")||name==="openbg")return bgAct(name,el);
   if(/^(openbao|startbao|bagain|bready|bdraw|bbao|bdiscard|breplace|bdone|bswap|bsnapmode|bsnap|bslot)$/.test(name))return baoAct(name,el);
   switch(name){
     case"host":if(saveName()){me=0;hostStart()}break;
@@ -538,7 +558,7 @@ function act(name,el){
       if(!DRAFT.clue.trim())break;
       if(G.custom&&(!DRAFT.l.trim()||!DRAFT.r.trim()))break;
       dispatch({type:"clue",clue:DRAFT.clue,l:DRAFT.l,r:DRAFT.r});DRAFT.clue="";break;
-    case"skip":if(G&&G.scr==="wl"&&G.phase==="clue"&&me===G.psy&&!G.custom)dispatch({type:"skip"});break;
+    case"skip":if(G&&G.scr==="wl"&&G.phase==="clue"&&me===G.psy)dispatch({type:"skip"});break;
     case"lock":dispatch({type:"guess",v:GV});break;
     case"next":dispatch({type:"next",round:G.round});break;
     case"again":dispatch({type:"start",pack:G.pack.raw});break;
@@ -744,11 +764,348 @@ function baoAct(name,el){
   }
 }
 
+/* ===== Backgammon (no room needed) ===== */
+/*BGE*/
+const BG=(()=>{
+  /* Board: 24 points, p[i]>0 = player 0 checkers, p[i]<0 = player 1. Player 0 moves 0 -> 23 (home 18..23),
+     player 1 moves 23 -> 0 (home 0..5). b = bar, o = borne off, t = to move, r = dice still to play. */
+  const sg=pl=>pl?-1:1;
+  const cp=g=>({...g,p:g.p.slice(),b:g.b.slice(),o:g.o.slice(),r:g.r.slice()});
+  const own=(g,pl,i)=>g.p[i]*sg(pl);
+  function start(){const p=Array(24).fill(0);p[0]=2;p[11]=5;p[16]=3;p[18]=5;p[23]=-2;p[12]=-5;p[7]=-3;p[5]=-5;return p}
+  function allHome(g,pl){
+    if(g.b[pl])return false;
+    for(let i=0;i<24;i++)if(pl===0?(i<18&&g.p[i]>0):(i>5&&g.p[i]<0))return false;
+    return true;
+  }
+  function movesFor(g,pl,d){
+    const out=[];
+    if(g.b[pl]>0){const t=pl===0?d-1:24-d;if(own(g,pl,t)>=-1)out.push({f:"bar",t,d});return out}
+    const home=allHome(g,pl);
+    for(let i=0;i<24;i++){
+      if(own(g,pl,i)<=0)continue;
+      const t=pl===0?i+d:i-d;
+      if(t>=0&&t<24){if(own(g,pl,t)>=-1)out.push({f:i,t,d})}
+      else if(home){
+        const exact=pl===0?t===24:t===-1;
+        let ok=exact;
+        if(!exact){
+          ok=true;
+          if(pl===0){for(let j=0;j<i;j++)if(g.p[j]>0){ok=false;break}}
+          else{for(let j=i+1;j<24;j++)if(g.p[j]<0){ok=false;break}}
+        }
+        if(ok)out.push({f:i,t:"off",d});
+      }
+    }
+    return out;
+  }
+  function apply(g,pl,m){
+    const s=sg(pl);
+    if(m.f==="bar")g.b[pl]--;else g.p[m.f]-=s;
+    if(m.t==="off")g.o[pl]++;
+    else{if(g.p[m.t]*s===-1){g.p[m.t]=0;g.b[1-pl]++}g.p[m.t]+=s}
+    g.r.splice(g.r.indexOf(m.d),1);
+  }
+  function maxUse(g,pl){
+    let best=0;
+    for(const d of new Set(g.r))for(const m of movesFor(g,pl,d)){
+      const c=cp(g);apply(c,pl,m);
+      const v=1+maxUse(c,pl);
+      if(v>best){best=v;if(best===g.r.length)return best}
+    }
+    return best;
+  }
+  /* legal first moves: must use as many dice as possible; if only one die can be played, the larger if possible */
+  function legal(g){
+    if(g.ov||!g.rl||!g.r.length)return[];
+    const pl=g.t,c=[];
+    for(const d of new Set(g.r))for(const m of movesFor(g,pl,d)){const x=cp(g);apply(x,pl,m);c.push({m,v:1+maxUse(x,pl)})}
+    if(!c.length)return[];
+    const M=Math.max(...c.map(x=>x.v));
+    let L=c.filter(x=>x.v===M).map(x=>x.m);
+    if(M===1&&g.r.length===2&&g.r[0]!==g.r[1]){const big=Math.max(...g.r),b=L.filter(m=>m.d===big);if(b.length)L=b}
+    return L;
+  }
+  function doMove(g,m){
+    const pl=g.t;apply(g,pl,m);
+    if(g.o[pl]===15){
+      const ln=1-pl;let val=1;
+      if(g.o[ln]===0){
+        val=2;
+        let inHome=g.b[ln]>0;
+        for(let i=0;i<24;i++){if(pl===0?(i>=18&&g.p[i]<0):(i<=5&&g.p[i]>0))inHome=true}
+        if(inHome)val=3;
+      }
+      g.ov=1;g.w=pl;g.val=val;g.ms[pl]+=val;g.r=[];
+    }
+  }
+  function roll(g,rng){
+    rng=rng||Math.random;
+    const a=1+Math.floor(rng()*6),b=1+Math.floor(rng()*6);
+    g.d=a===b?[a,a,a,a]:[a,b];g.r=g.d.slice();g.rl=1;
+  }
+  function endTurn(g){g.by=g.t;g.t=1-g.t;g.d=[];g.r=[];g.rl=0;g.sq++}
+  function newGame(o,rng){
+    rng=rng||Math.random;
+    let a,b;do{a=1+Math.floor(rng()*6);b=1+Math.floor(rng()*6)}while(a===b);
+    return{id:o.id,n:o.n,p:start(),b:[0,0],o:[0,0],t:a>b?0:1,d:[a,b],r:[a,b],rl:1,ov:0,w:-1,val:0,
+      ms:o.ms||[0,0],gn:o.gn||1,sq:o.sq||0,by:o.by||0};
+  }
+  /* validate + sanitise a state. opts.link: also enforce the rules for a state received as a link */
+  const isInt=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+  function check(x,opts){
+    opts=opts||{};
+    try{
+      if(!x||typeof x!=="object")return{err:"Not a game"};
+      const arr=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(v=>isInt(v,lo,hi));
+      if(typeof x.id!=="string"||!/^[a-z0-9]{3,12}$/.test(x.id))return{err:"Bad game id"};
+      if(!Array.isArray(x.n)||x.n.length!==2||x.n.some(s=>typeof s!=="string"||s.length>16))return{err:"Bad names"};
+      if(!arr(x.p,24,-15,15)||!arr(x.b,2,0,15)||!arr(x.o,2,0,15))return{err:"Bad board"};
+      const c0=x.p.filter(v=>v>0).reduce((s,v)=>s+v,0)+x.b[0]+x.o[0];
+      const c1=-x.p.filter(v=>v<0).reduce((s,v)=>s+v,0)+x.b[1]+x.o[1];
+      if(c0!==15||c1!==15)return{err:`Checker count is wrong (${c0} and ${c1}, need 15 each)`};
+      if(!isInt(x.t,0,1)||!isInt(x.by,0,1))return{err:"Bad turn"};
+      if(!arr(x.ms,2,0,999)||!isInt(x.gn,1,9999)||!isInt(x.sq,0,999999))return{err:"Bad score"};
+      if(!Array.isArray(x.d)||x.d.length>4||!x.d.every(v=>isInt(v,1,6)))return{err:"Bad dice"};
+      if(!Array.isArray(x.r)||x.r.length>4||!x.r.every(v=>isInt(v,1,6)))return{err:"Bad dice"};
+      const rl=x.rl?1:0,ov=x.ov?1:0;
+      if(!rl&&(x.d.length||x.r.length))return{err:"Bad dice"};
+      if(rl&&x.r.some(v=>!x.d.includes(v)))return{err:"Bad dice"};
+      if(ov){
+        if(!isInt(x.w,0,1)||x.o[x.w]!==15||!isInt(x.val,1,3))return{err:"Bad result"};
+      }else if(x.o[0]===15||x.o[1]===15)return{err:"Game should be over"};
+      if(opts.link&&!ov){
+        if(x.t!==1-x.by)return{err:"Wrong turn order"};
+        if(rl&&!(x.d.length===2&&x.d[0]!==x.d[1]&&x.r.length===2))return{err:"Bad dice"};
+      }
+      return{g:{id:x.id,n:x.n.slice(),p:x.p.slice(),b:x.b.slice(),o:x.o.slice(),t:x.t,d:x.d.slice(),r:x.r.slice(),rl,ov,
+        w:ov?x.w:-1,val:ov?x.val:0,ms:x.ms.slice(),gn:x.gn,sq:x.sq,by:x.by}};
+    }catch(e){return{err:"Unreadable game"}}
+  }
+  const b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const unb64=s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
+  const enc=g=>b64(JSON.stringify(g));
+  function dec(code){try{return check(JSON.parse(unb64(code)),{link:true})}catch(e){return{err:"That code isn't readable"}}}
+  return{start,movesFor,legal,doMove,roll,endTurn,newGame,check,enc,dec,maxUse,apply,cp};
+})();
+/*BGE-END*/
+
+let BGR=null,bgOn=false,BGSCR="home",BGSEL=null,BGMSG="";
+const BGC=["#9b8cff","#34e5b4"];
+function bgLoadSaved(){
+  try{
+    const r=JSON.parse(lget("pg_bg")||"null");
+    if(r&&r.g){const v=BG.check(r.g);if(v.g)BGR={g:v.g,undo:Array.isArray(r.undo)?r.undo.slice(-80):[],mode:r.mode==="async"?"async":"pass",side:r.side===1?1:0,sent:!!r.sent}}
+  }catch(e){}
+}
+function bgSave(){if(BGR)lset("pg_bg",JSON.stringify({g:BGR.g,undo:BGR.undo,mode:BGR.mode,side:BGR.side,sent:BGR.sent}))}
+const bgSnap=g=>({p:g.p.slice(),b:g.b.slice(),o:g.o.slice(),r:g.r.slice(),ov:g.ov,w:g.w,val:g.val,ms:g.ms.slice()});
+function bgLink(g){return location.href.split("#")[0]+"#bg="+BG.enc(g)}
+async function bgSend(){
+  const R=BGR;if(!R)return;
+  const g=R.g,url=bgLink(g),who=g.n[R.side]||"Your friend";
+  const text=g.ov?`${who} finished our Backgammon game. Open to see the result.`:`${who} made a move in our Backgammon game. Your turn!`;
+  R.sent=true;bgSave();
+  if(navigator.share){
+    try{await navigator.share({title:"Pidge Backgammon",text,url});return}
+    catch(e){if(e&&e.name==="AbortError")return}
+  }
+  try{await navigator.clipboard.writeText(url);BGMSG="Link copied. Paste it into a message to your opponent.";paint()}
+  catch(e){try{prompt("Copy this link and send it:",url)}catch(_){}}
+}
+/* take a received link or code; returns an error string or "" */
+function bgIncoming(text){
+  const m=/bg=([A-Za-z0-9_-]+)/.exec(text||"");
+  const code=m?m[1]:String(text||"").trim().replace(/\s/g,"");
+  if(!code)return"Paste a link or code first.";
+  const v=BG.dec(code);
+  if(v.err)return"Can't use that: "+v.err+".";
+  const g=v.g,L=BGR&&BGR.mode==="async"?BGR:null;
+  if(L&&L.g.id===g.id){
+    if(g.sq<L.g.sq)return"That move is out of date. Your game is already further along.";
+    if(g.sq===L.g.sq){bgOn=true;BGSCR="play";BGSEL=null;BGMSG="You already have this move.";paint();return""}
+    if(g.by===L.side)return"That link was sent by you. Send it to your opponent instead.";
+  }else if(BGR&&!BGR.g.ov){
+    if(!confirm("Opening this link replaces the Backgammon game saved on this device. Continue?"))return"Cancelled.";
+  }
+  BGR={g,undo:[],mode:"async",side:1-g.by,sent:false};
+  bgOn=true;BGSCR="play";BGSEL=null;BGMSG="";bgSave();paint();return"";
+}
+function bgHash(){
+  const m=/#bg=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if(!m)return;
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  const err=bgIncoming(m[1]);
+  if(err){bgOn=true;BGSCR="home";BGMSG=err;paint()}
+}
+function bgStart(mode){
+  if(BGR&&!BGR.g.ov&&!confirm("Replace the Backgammon game saved on this device with a new one?"))return;
+  const clean=(s,d)=>String(s||"").trim().slice(0,16)||d;
+  const n0=mode==="async"?clean(DRAFT.bgme||prof.name,"Player 1"):clean(DRAFT.bg0||prof.name,"Player 1");
+  const n1=mode==="async"?clean(DRAFT.bgopp,"Player 2"):clean(DRAFT.bg1,"Player 2");
+  const g=BG.newGame({id:Math.random().toString(36).slice(2,8),n:[n0,n1],by:0});
+  BGR={g,undo:[],mode,side:0,sent:false};BGSCR="play";BGSEL=null;BGMSG="";bgSave();paint();
+  if(mode==="async"&&g.t!==0)bgSend();
+}
+function dieSvg(d,used){
+  const P={1:[[.5,.5]],2:[[.28,.28],[.72,.72]],3:[[.28,.28],[.5,.5],[.72,.72]],4:[[.28,.28],[.72,.28],[.28,.72],[.72,.72]],
+    5:[[.28,.28],[.72,.28],[.5,.5],[.28,.72],[.72,.72]],6:[[.28,.22],[.72,.22],[.28,.5],[.72,.5],[.28,.78],[.72,.78]]};
+  return`<svg class="die${used?" used":""}" viewBox="0 0 54 54" aria-label="Die ${d}"><rect width="54" height="54" rx="13" fill="#fff"/>${P[d].map(([x,y])=>`<circle cx="${(x*54).toFixed(1)}" cy="${(y*54).toFixed(1)}" r="5.2" fill="#15172a"/>`).join("")}</svg>`;
+}
+function bgBoard(g,v,canAct,srcs,dests,sel){
+  const colx=c=>c<6?6+31*c:228+31*(c-6);
+  const idxOf=(row,c)=>{const k=row==="b"?12-c:13+c;return v===0?24-k:k-1};
+  const chk=(cx,cy,pl,ring,label)=>`<circle cx="${cx}" cy="${cy}" r="13.2" fill="${BGC[pl]}" stroke="${ring||"rgba(255,255,255,.55)"}" stroke-width="${ring?3:1.5}"/>`+(label?`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#15172a">${label}</text>`:"");
+  let s=`<svg class="bgb" viewBox="0 0 420 300" role="img" aria-label="Backgammon board"><rect width="420" height="300" rx="16" fill="rgba(0,0,0,.3)"/><rect x="192" width="36" height="300" fill="rgba(255,255,255,.07)"/>`;
+  for(const row of["t","b"])for(let c=0;c<12;c++){
+    const i=idxOf(row,c),x=colx(c),cx=x+15.5,n=Math.abs(g.p[i]),pl=g.p[i]>0?0:1,top=row==="t";
+    const tri=top?`M${x} 6L${x+31} 6L${cx} 128Z`:`M${x} 294L${x+31} 294L${cx} 172Z`;
+    const isDest=dests.find(m=>m.t===i),isSel=sel===i,isSrc=canAct&&sel==null&&srcs.has(i);
+    const hit=isDest&&g.p[i]*(g.t?-1:1)===-1;
+    s+=`<g data-act="bgpt" data-i="${i}"><rect x="${x}" y="${top?0:150}" width="31" height="150" fill="transparent"/>`;
+    s+=`<path d="${tri}" fill="rgba(255,255,255,${(c+(top?0:1))%2?".2":".1"})"/>`;
+    if(isDest)s+=`<path d="${tri}" fill="${hit?"#ff6fb5":"#34e5b4"}" opacity=".45"/>`;
+    if(isSel)s+=`<path d="${tri}" fill="none" stroke="#ffe08a" stroke-width="3"/>`;
+    const sp=n<=5?27:Math.max(7,100/(n-1));
+    for(let k=0;k<n;k++){
+      const cy=top?6+13.5+k*sp:294-13.5-k*sp,last=k===n-1;
+      s+=chk(cx,cy,pl,last&&(isSrc||isSel)?"#ffe08a":null,last&&n>6?n:"");
+    }
+    s+=`</g>`;
+  }
+  s+=`<g data-act="bgpt" data-i="bar"><rect x="192" width="36" height="300" fill="transparent"/>`;
+  for(const pl of[0,1]){
+    const bottom=pl===v;
+    for(let k=0;k<g.b[pl];k++){
+      const cy=bottom?300-22-k*29:22+k*29,ring=canAct&&g.t===pl&&(sel==="bar"||(sel==null&&srcs.has("bar")))?"#ffe08a":null;
+      s+=chk(210,cy,pl,ring,"");
+    }
+  }
+  return s+`</g></svg>`;
+}
+function bgHomeView(){
+  const R=BGR;
+  const cont=R?`<div class="card"><div class="lbl">Saved game</div><p style="font-weight:700">${esc(R.g.n[0])} vs ${esc(R.g.n[1])} <span class="mu">· ${R.g.ms[0]}-${R.g.ms[1]} · ${R.mode==="async"?"by message":"one device"}</span></p><p class="mu sm" style="margin:4px 0 12px">${R.g.ov?"Finished. Open it to play a rematch.":R.mode==="async"&&R.g.t!==R.side?"Waiting for "+esc(R.g.n[R.g.t])+" to move.":esc(R.g.n[R.g.t])+" to move."}</p><button class="btn go" data-act="bgcont">Continue</button></div>`:"";
+  return`<button class="link" data-act="bgexit" style="padding-left:0">← All games</button>
+  <div class="hero" style="padding-top:2px"><h1>🎲 Backgammon</h1><p>No room needed. Play on one device, or send each move to a friend as a link. Your game is saved after every move.</p></div>
+  ${BGMSG?`<div class="banner">${esc(BGMSG)}</div>`:""}
+  ${cont}
+  <div class="card stack"><div class="lbl" style="margin:0">One device, pass and play</div>
+    <div class="row"><input class="inp" data-draft="bg0" maxlength="16" placeholder="${esc(prof.name||"Player 1")}" value="${esc(DRAFT.bg0||"")}" aria-label="Player 1 name" autocomplete="off"><input class="inp" data-draft="bg1" maxlength="16" placeholder="Player 2" value="${esc(DRAFT.bg1||"")}" aria-label="Player 2 name" autocomplete="off"></div>
+    <button class="btn go" data-act="bgstartp">Start pass and play</button></div>
+  <div class="card stack"><div class="lbl" style="margin:0">Play by message</div>
+    <p class="mu sm">Take your turn whenever, then send the move over WhatsApp, iMessage or anything else. Your friend opens the link and replies the same way.</p>
+    <div class="row"><input class="inp" data-draft="bgme" maxlength="16" placeholder="${esc(prof.name||"Your name")}" value="${esc(DRAFT.bgme||"")}" aria-label="Your name" autocomplete="off"><input class="inp" data-draft="bgopp" maxlength="16" placeholder="Friend's name" value="${esc(DRAFT.bgopp||"")}" aria-label="Friend's name" autocomplete="off"></div>
+    <button class="btn" data-act="bgstarta">Start a game to send</button></div>
+  <div class="card stack"><div class="lbl" style="margin:0">Got a link or code?</div>
+    <input class="inp" data-draft="bgcode" placeholder="Paste it here" value="${esc(DRAFT.bgcode||"")}" aria-label="Link or code" autocomplete="off" autocapitalize="off">
+    <button class="btn" data-act="bgload">Load move</button></div>
+  <div class="card"><details><summary>Rules in brief</summary>Standard backgammon on 24 points. Purple moves counter-clockwise into the bottom right home board, green mirrors it. Checkers on the bar must re-enter first. Landing on a lone checker hits it. Bear off once all 15 checkers are home. You must play as many dice as you can, and the larger die if only one can be played. A win scores 1, a gammon (loser has borne off none) 2, a backgammon (loser still has a checker on the bar or in your home board) 3. No doubling cube.</details></div>`;
+}
+function bgPlayView(){
+  const R=BGR,g=R.g,async=R.mode==="async";
+  const v=async?R.side:g.t,myTurn=!g.ov&&(!async||g.t===R.side);
+  const L=myTurn?BG.legal(g):[];
+  const srcs=new Set(L.map(m=>m.f));
+  if(BGSEL!=null&&!srcs.has(BGSEL))BGSEL=null;
+  const dests=BGSEL!=null?L.filter(m=>m.f===BGSEL):[];
+  const canOff=dests.some(m=>m.t==="off"),canAct=myTurn&&!!g.rl;
+  const nm=i=>esc(g.n[i]);
+  let h=`<button class="link" data-act="bgexit" style="padding-left:0">← All games</button>`;
+  h+=`<div class="sb"><div class="pl p0 ${!g.ov&&g.t===0?"on":""}"><i>${nm(0)}${async&&R.side===0?" (you)":""}</i><b>${g.ms[0]}</b></div><div class="rd">Game<br>${g.gn}</div><div class="pl p1 ${!g.ov&&g.t===1?"on":""}"><i>${nm(1)}${async&&R.side===1?" (you)":""}</i><b>${g.ms[1]}</b></div></div>`;
+  if(BGMSG)h+=`<div class="banner">${esc(BGMSG)}</div>`;
+  h+=`<div class="card" style="padding:12px">${bgBoard(g,v,canAct,srcs,dests,BGSEL)}
+    <div class="offrow"><span><i style="background:${BGC[0]}"></i>${nm(0)} off ${g.o[0]}/15</span><span><i style="background:${BGC[1]}"></i>${nm(1)} off ${g.o[1]}/15</span></div></div>`;
+  const dice=g.d.length?(()=>{const tmp=g.r.slice();return`<div class="dice">${g.d.map(d=>{const k=tmp.indexOf(d);if(k>=0){tmp.splice(k,1);return dieSvg(d,false)}return dieSvg(d,true)}).join("")}</div>`})():"";
+  if(g.ov){
+    const w=g.w,kind=g.val===3?"Backgammon, 3 points":g.val===2?"Gammon, 2 points":"1 point";
+    h+=`<div class="card win"><div class="t">🏆</div><h1>${nm(w)} wins!</h1><p class="mu" style="margin-top:6px">${kind}. Match ${g.ms[0]} to ${g.ms[1]}.</p></div><div class="stack">`;
+    if(async&&g.by===R.side)h+=`<button class="btn go" data-act="bgsend">Send result</button>`;
+    h+=`<button class="btn ${async&&g.by===R.side?"":"go"}" data-act="bgrematch">Rematch</button><button class="btn ghost" data-act="bgexit">All games</button></div>`;
+  }else if(!myTurn){
+    h+=`${dice}<div class="card stack"><div class="wait">Waiting for ${nm(g.t)} to move</div>
+      <button class="btn go" data-act="bgsend">Send my move again</button><button class="btn ghost" data-act="bgcopy">Copy link</button>
+      <input class="inp" data-draft="bgcode" placeholder="Paste their reply link or code" value="${esc(DRAFT.bgcode||"")}" aria-label="Link or code" autocomplete="off" autocapitalize="off">
+      <button class="btn" data-act="bgload">Load their move</button></div>`;
+  }else if(!g.rl){
+    h+=`<div class="card stack"><p style="text-align:center;font-weight:800;font-size:18px">${nm(g.t)}, your turn</p><button class="btn go" data-act="bgroll">🎲 Roll dice</button></div>`;
+  }else{
+    const none=L.length===0;
+    const hint=none?(g.r.length?"No legal move with these dice.":"All dice played."):g.b[g.t]?"You have a checker on the bar. Tap it, then a highlighted spot.":BGSEL==null?"Tap a checker with a yellow ring, then a highlighted spot.":"Tap a highlighted spot to move there.";
+    h+=`${dice}<p class="mu sm msg">${hint}</p>${canOff?`<button class="btn go" data-act="bgpt" data-i="off" style="margin-bottom:10px">Bear off this checker</button>`:""}<div class="row">`;
+    if(R.undo.length)h+=`<button class="btn" data-act="bgundo">↩ Undo</button>`;
+    if(none)h+=`<button class="btn go" data-act="bgend">${async?"Send my move":"End turn"}</button>`;
+    h+=`</div>`;
+  }
+  h+=`<div class="foot"><button class="link" data-act="bgexit">Back to games (saved)</button></div>`;
+  return h;
+}
+function bgScreen(){
+  if(!BGR||BGSCR==="home")return bgHomeView();
+  return bgPlayView();
+}
+function bgAct(name,el){
+  const R=BGR;
+  switch(name){
+    case"openbg":bgOn=true;BGSCR="home";BGMSG="";paint();break;
+    case"bgexit":bgOn=false;BGSEL=null;BGMSG="";paint();break;
+    case"bgcont":if(R){BGSCR="play";BGSEL=null;BGMSG="";paint()}break;
+    case"bgstartp":bgStart("pass");break;
+    case"bgstarta":bgStart("async");break;
+    case"bgload":{const err=bgIncoming(DRAFT.bgcode);if(err){BGMSG=err;paint()}else DRAFT.bgcode="";break}
+    case"bgroll":
+      if(R&&!R.g.ov&&!R.g.rl&&(R.mode!=="async"||R.g.t===R.side)){BG.roll(R.g);R.undo=[];BGSEL=null;BGMSG="";bgSave();paint()}
+      break;
+    case"bgpt":{
+      if(!R||R.g.ov||!R.g.rl||(R.mode==="async"&&R.g.t!==R.side))break;
+      const k=el.dataset.i==="bar"?"bar":el.dataset.i==="off"?"off":+el.dataset.i;
+      const L=BG.legal(R.g);
+      if(BGSEL!=null){
+        const ms=L.filter(m=>m.f===BGSEL&&m.t===k).sort((a,b)=>a.d-b.d);
+        if(ms.length){
+          R.undo.push(bgSnap(R.g));BG.doMove(R.g,ms[0]);BGSEL=null;BGMSG="";
+          if(R.g.ov)R.undo=[];
+          bgSave();paint();break;
+        }
+      }
+      BGSEL=(k!=="off"&&k!==BGSEL&&L.some(m=>m.f===k))?k:null;
+      paint();break;
+    }
+    case"bgundo":{
+      if(!R||R.g.ov||!R.undo.length)break;
+      const s=R.undo.pop(),t={...R.g,...s},v=BG.check(t);
+      if(v.g)R.g=v.g;
+      BGSEL=null;bgSave();paint();break;
+    }
+    case"bgend":{
+      if(!R||R.g.ov||!R.g.rl||BG.legal(R.g).length)break;
+      BG.endTurn(R.g);R.undo=[];R.sent=false;BGSEL=null;
+      BGMSG=R.mode==="async"?"":`Pass the device to ${R.g.n[R.g.t]}.`;
+      bgSave();paint();
+      if(R.mode==="async")bgSend();
+      break;
+    }
+    case"bgsend":bgSend();break;
+    case"bgcopy":if(R){try{navigator.clipboard.writeText(bgLink(R.g));BGMSG="Link copied.";paint()}catch(e){prompt("Copy this link:",bgLink(R.g))}}break;
+    case"bgrematch":{
+      if(!R||!R.g.ov)break;
+      if(R.mode==="async"&&R.g.by===R.side&&!R.sent&&!confirm("You haven't sent the result yet. Start a rematch anyway?"))break;
+      const o=R.g,g=BG.newGame({id:o.id,n:o.n,ms:o.ms,gn:o.gn+1,sq:o.sq+1,by:R.mode==="async"?R.side:0});
+      R.g=g;R.undo=[];R.sent=false;BGSEL=null;BGMSG=R.mode==="async"?"":`${g.n[g.t]} starts with the opening roll.`;
+      bgSave();paint();
+      if(R.mode==="async"&&g.t!==R.side)bgSend();
+      break;
+    }
+  }
+}
+bgLoadSaved();
+window.addEventListener("hashchange",bgHash);
+
 /* ===== boot ===== */
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;paint()}
-const APP_VER="7";
+const APP_VER="8";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
@@ -760,6 +1117,7 @@ fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(as
   try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
   location.reload();
 }).catch(()=>{});
+bgHash();
 /*TEST*/
 </script>
 </body>
