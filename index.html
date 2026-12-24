@@ -1143,7 +1143,7 @@ function bgAct(name,el){
 }
 /* ----- online play: the game lives in a free Firebase Realtime Database (REST, no SDK). Each game is one
    unguessable 8-letter code. Only the player to move writes, once, at the end of their turn. ----- */
-const FB_DEFAULT="";/* e.g. "https://your-project-default-rtdb.firebaseio.com" */
+const FB_DEFAULT="https://pidge-games-default-rtdb.firebaseio.com";/* e.g. "https://your-project-default-rtdb.firebaseio.com" */
 const bgFbNorm=u=>{u=String(u||"").trim().replace(/\/+$/,"");return/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)?u:""};
 const fbUrl=()=>bgFbNorm(lget("pg_fb"))||bgFbNorm(FB_DEFAULT);
 async function fbGet(path){const r=await fetch(fbUrl()+"/bg/"+path+".json",{cache:"no-store"});if(!r.ok)throw new Error("http "+r.status);return r.json()}
@@ -1231,7 +1231,7 @@ window.addEventListener("hashchange",bgHash);
 if(me===0)hostStart();
 else if(me===1&&/^[A-Z]{5}$/.test(roomCode))guestStart(roomCode);
 else{me=null;paint()}
-const APP_VER="12";
+const APP_VER="13";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 /* self-heal: if a newer version is published, wipe stale caches and reload once */
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(async v=>{
